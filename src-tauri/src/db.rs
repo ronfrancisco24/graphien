@@ -73,11 +73,17 @@ mod tests {
     }
 
     fn stmt(sql: &str, params: Vec<JsonValue>) -> Statement {
-        Statement { sql: sql.into(), params }
+        Statement {
+            sql: sql.into(),
+            params,
+        }
     }
 
     async fn count(pool: &Pool<Sqlite>) -> i64 {
-        sqlx::query_scalar("SELECT COUNT(*) FROM t").fetch_one(pool).await.unwrap()
+        sqlx::query_scalar("SELECT COUNT(*) FROM t")
+            .fetch_one(pool)
+            .await
+            .unwrap()
     }
 
     #[tokio::test]
@@ -86,8 +92,14 @@ mod tests {
         run_batch(
             &pool,
             vec![
-                stmt("INSERT INTO t (id, name) VALUES ($1, $2)", vec![json!(1), json!("a")]),
-                stmt("INSERT INTO t (id, name) VALUES ($1, $2)", vec![json!(2), json!("b")]),
+                stmt(
+                    "INSERT INTO t (id, name) VALUES ($1, $2)",
+                    vec![json!(1), json!("a")],
+                ),
+                stmt(
+                    "INSERT INTO t (id, name) VALUES ($1, $2)",
+                    vec![json!(2), json!("b")],
+                ),
             ],
         )
         .await
@@ -101,9 +113,15 @@ mod tests {
         let result = run_batch(
             &pool,
             vec![
-                stmt("INSERT INTO t (id, name) VALUES ($1, $2)", vec![json!(1), json!("a")]),
+                stmt(
+                    "INSERT INTO t (id, name) VALUES ($1, $2)",
+                    vec![json!(1), json!("a")],
+                ),
                 // violates NOT NULL
-                stmt("INSERT INTO t (id, name) VALUES ($1, $2)", vec![json!(2), JsonValue::Null]),
+                stmt(
+                    "INSERT INTO t (id, name) VALUES ($1, $2)",
+                    vec![json!(2), JsonValue::Null],
+                ),
             ],
         )
         .await;
