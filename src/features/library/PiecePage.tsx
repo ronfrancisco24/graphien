@@ -12,6 +12,7 @@ import type { Piece, Revision } from "../../data/types";
 import { getMode } from "../../content/modes";
 import { Button, inputClass } from "../../components/ui";
 import { pieceFileName, pieceToMarkdown } from "../../lib/markdown";
+import { RevisionCompare } from "./RevisionCompare";
 import { saveTextFile } from "../../platform/files";
 
 export function PiecePage() {
@@ -21,6 +22,7 @@ export function PiecePage() {
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
+  const [comparing, setComparing] = useState(false);
 
   const [version, setVersion] = useState(0);
   const reload = () => setVersion((v) => v + 1);
@@ -182,7 +184,16 @@ export function PiecePage() {
           </>
         )}
         {revisions.length > 1 && (
-          <label className="ml-auto flex items-center gap-2 text-sm">
+          <Button
+            className="ml-auto"
+            aria-pressed={comparing}
+            onClick={() => setComparing((c) => !c)}
+          >
+            {comparing ? "Done comparing" : "Compare revisions"}
+          </Button>
+        )}
+        {revisions.length > 1 && !comparing && (
+          <label className="flex items-center gap-2 text-sm">
             Revision
             <select
               className={`${inputClass} w-auto`}
@@ -202,17 +213,23 @@ export function PiecePage() {
         )}
       </div>
 
-      {isOld && (
-        <p className="mb-4 rounded bg-stone-200 px-3 py-2 text-sm dark:bg-stone-800">
-          You're reading revision {shown.number}. The current text is revision {current.number}.
-        </p>
+      {comparing ? (
+        <RevisionCompare revisions={revisions} />
+      ) : (
+        <>
+          {isOld && (
+            <p className="mb-4 rounded bg-stone-200 px-3 py-2 text-sm dark:bg-stone-800">
+              You're reading revision {shown.number}. The current text is revision {current.number}.
+            </p>
+          )}
+          <div
+            data-testid="piece-body"
+            className="font-serif text-lg leading-relaxed whitespace-pre-wrap"
+          >
+            {shown?.body}
+          </div>
+        </>
       )}
-      <div
-        data-testid="piece-body"
-        className="font-serif text-lg leading-relaxed whitespace-pre-wrap"
-      >
-        {shown?.body}
-      </div>
     </article>
   );
 }

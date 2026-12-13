@@ -58,3 +58,21 @@ test("a timed Revise session saves a new revision", async ({ page }) => {
   await expect(page.getByTestId("piece-body")).toHaveText("Rough start made better");
   await expect(page.getByLabel("Revision")).toBeVisible();
 });
+
+test("compare two revisions shows a word diff", async ({ page }) => {
+  await page.goto("/#/today");
+  await writePiece(page, "The cat sat quietly");
+  await page.getByRole("link", { name: "Library" }).click();
+  await page.getByTestId("piece-list").getByText("The cat sat quietly").click();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByLabel("Writing area").click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("The black cat sat");
+  await page.getByRole("button", { name: "Save revision" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Compare revisions" }).click();
+  await expect(page.getByTestId("diff").locator("ins")).toContainText(["black"]);
+  await expect(page.getByTestId("diff").locator("del")).toContainText(["quietly"]);
+  await expect(page.getByTestId("diff-stats")).toHaveText("+1 / −1 words");
+});
