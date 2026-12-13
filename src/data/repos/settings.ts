@@ -12,6 +12,8 @@ export interface Settings {
   "session.lastModeId": string;
   /** Chime when the time or word target is reached. */
   "session.chime": boolean;
+  /** Missed days forgiven per 7 days before a streak resets. */
+  "goals.graceDaysPerWeek": number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "editor.vimrc": "",
   "session.lastModeId": "journal",
   "session.chime": true,
+  "goals.graceDaysPerWeek": 1,
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

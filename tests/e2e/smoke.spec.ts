@@ -56,3 +56,12 @@ test("leaving keeps the draft and offers to resume", async ({ page }) => {
   await page.getByRole("button", { name: "Resume" }).click();
   await expect(page.getByLabel("Writing area")).toContainText("Half a thought");
 });
+
+test("finishing a session starts the streak", async ({ page }) => {
+  await page.goto("/#/today");
+  await expect(page.getByTestId("streak")).toContainText("0");
+  const { writePiece } = await import("./helpers");
+  await writePiece(page, "Today counts");
+  await expect(page.getByTestId("streak")).toContainText("1 day streak");
+  await expect(page.getByTestId("streak-summary")).toContainText("2 words today");
+});

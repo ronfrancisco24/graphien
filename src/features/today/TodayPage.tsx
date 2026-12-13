@@ -10,6 +10,7 @@ import { SessionSetupForm } from "../session/SessionSetupForm";
 import { WritingSession } from "../session/WritingSession";
 import { ReflectionForm } from "../session/ReflectionForm";
 import { useSetting } from "../settings/useSetting";
+import { StreakSummary } from "../goals/StreakSummary";
 
 type Step =
   | { kind: "loading" }
@@ -85,7 +86,12 @@ export function TodayPage() {
       );
     }
     case "setup":
-      return <SessionSetupForm initialModeId={lastModeId} onStart={(s) => void start(s)} />;
+      return (
+        <>
+          <StreakSummary />
+          <SessionSetupForm initialModeId={lastModeId} onStart={(s) => void start(s)} />
+        </>
+      );
     case "writing":
       return <WritingSession initial={step.draft} onFinish={onFinish} onLeave={onLeave} />;
     case "reflect":
