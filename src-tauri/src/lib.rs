@@ -1,4 +1,5 @@
 mod db;
+mod desktop;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -26,6 +27,16 @@ pub fn migrations() -> Vec<Migration> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must be first: a second launch focuses the running window instead.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            desktop::show_main(app)
+        }))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(desktop::on_shortcut)
+                .build(),
+        )
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
@@ -33,7 +44,22 @@ pub fn run() {
                 .add_migrations(DB_URL, migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![db::db_batch])
+        .manage(desktop::DesktopState::default())
+        .setup(|app| {
+            desktop::setup_tray(app)?;
+            Ok(())
+        })
+        .on_window_event(desktop::on_window_event)
+        .invoke_handler(tauri::generate_handler![
+            db::db_batch,
+            desktop::set_close_to_tray,
+            desktop::set_shortcuts,
+            desktop::set_tray_tooltip,
+            desktop::quit_app,
+            desktop::get_data_dir,
+            desktop::open_data_dir,
+            desktop::daily_backup,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Graphien");
 }
