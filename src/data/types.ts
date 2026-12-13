@@ -45,6 +45,8 @@ export interface SessionSetup {
   modeId: string;
   /** Set for "revise" sessions. */
   pieceId?: string;
+  /** Rewrite challenge: the piece being rewritten (shown alongside). */
+  sourcePieceId?: string;
   promptId?: string;
   promptText: string;
   audience: string;

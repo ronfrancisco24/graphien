@@ -13,6 +13,10 @@ describe("practice modes", () => {
     }
   });
 
+  it("includes all twelve modes from the plan", () => {
+    expect(MODES).toHaveLength(12);
+  });
+
   it("reroll never repeats the current prompt", () => {
     const essay = getMode("essay")!;
     for (let i = 0; i < 50; i++) {

@@ -204,7 +204,252 @@ const persuasive: PracticeMode = {
   modelTexts: [{ title: "Letter from Birmingham Jail", author: "Martin Luther King Jr." }],
 };
 
-export const MODES: PracticeMode[] = [journal, essay, article, story, persuasive];
+const bookChapter: PracticeMode = {
+  id: "chapter",
+  name: "Book chapter",
+  description: "A chapter or scene for a longer work. Keep a book going over many sessions.",
+  category: "creative",
+  defaultMinutes: 45,
+  defaultWords: 1000,
+  structureHint: "Scene goal → conflict → a hook that pulls into the next chapter.",
+  prompts: [
+    { id: "c1", text: "Open a novel in a train station." },
+    {
+      id: "c2",
+      text: "Write the chapter where your protagonist first refuses to do what's expected.",
+    },
+    { id: "c3", text: "Begin a chapter with a smell, and end it with a decision." },
+    {
+      id: "c4",
+      text: "Write a chapter told entirely from the point of view of a minor character.",
+    },
+    { id: "c5", text: "The chapter after everything goes wrong." },
+  ],
+  reviewChecklist: [
+    "The chapter has its own goal and conflict",
+    "Something has changed by the end",
+    "The last lines make me want the next chapter",
+    "It's consistent with what came before",
+  ],
+  modelTexts: [
+    { title: "Great Expectations (chapter 1)", author: "Charles Dickens" },
+    { title: "The Old Man and the Sea", author: "Ernest Hemingway" },
+  ],
+};
+
+const technical: PracticeMode = {
+  id: "technical",
+  name: "Technical",
+  description: "Instructions, explanations and documentation a reader can act on.",
+  category: "technical",
+  defaultMinutes: 25,
+  defaultWords: 500,
+  structureHint: "Goal → prerequisites → numbered steps → what can go wrong.",
+  prompts: [
+    {
+      id: "t1",
+      text: "Write instructions for something you do every day.",
+      audience: "Someone doing it for the first time",
+      purpose: "Teach",
+    },
+    {
+      id: "t2",
+      text: "Document a tool or process you use at work or school.",
+      audience: "A new colleague",
+      purpose: "Onboard",
+    },
+    {
+      id: "t3",
+      text: "Explain how to fix a common problem with a household item.",
+      audience: "Non-experts",
+      purpose: "Troubleshoot",
+    },
+    {
+      id: "t4",
+      text: "Write a recipe so clear a beginner can't get it wrong.",
+      audience: "Beginner cooks",
+      purpose: "Instruct",
+    },
+    {
+      id: "t5",
+      text: "Explain a technical concept you know well without jargon.",
+      audience: "A curious twelve-year-old",
+      purpose: "Explain",
+    },
+  ],
+  reviewChecklist: [
+    "A reader could follow this without asking me anything",
+    "Steps are in order and each does one thing",
+    "Terms are defined or avoided",
+    "I covered what to do when something goes wrong",
+  ],
+  modelTexts: [{ title: "Google developer documentation style guide", author: "Google" }],
+};
+
+const review: PracticeMode = {
+  id: "review",
+  name: "Review / critique",
+  description: "Judge a book, film, place or idea, and back up the judgment.",
+  category: "expository",
+  defaultMinutes: 20,
+  defaultWords: 400,
+  structureHint: "What it is → your verdict → evidence → who it's for.",
+  prompts: [
+    {
+      id: "r1",
+      text: "Review the last thing you read.",
+      audience: "Readers deciding whether to read it",
+      purpose: "Recommend or warn",
+    },
+    {
+      id: "r2",
+      text: "Review a film you've seen more than once.",
+      audience: "Film fans",
+      purpose: "Evaluate",
+    },
+    {
+      id: "r3",
+      text: "Review a café, park or shop you know well.",
+      audience: "Locals",
+      purpose: "Recommend or warn",
+    },
+    {
+      id: "r4",
+      text: "Critique an argument you recently heard.",
+      audience: "Thoughtful readers",
+      purpose: "Evaluate",
+    },
+    {
+      id: "r5",
+      text: "Review an everyday object as if it were a work of art.",
+      audience: "General readers",
+      purpose: "Entertain",
+    },
+  ],
+  reviewChecklist: [
+    "My verdict is clear",
+    "I gave specific evidence for it",
+    "I was fair about weaknesses or strengths",
+    "A reader knows whether it's for them",
+  ],
+  modelTexts: [{ title: "Collected film reviews", author: "Roger Ebert" }],
+};
+
+const letter: PracticeMode = {
+  id: "letter",
+  name: "Letter",
+  description: "Write to one person. Voice and intimacy over structure.",
+  category: "personal",
+  defaultMinutes: 15,
+  defaultWords: 300,
+  structureHint: "Free-form. Write to one real (or imagined) reader.",
+  prompts: [
+    { id: "l1", text: "Write to your past self from five years ago." },
+    { id: "l2", text: "Write a thank-you letter you never sent." },
+    { id: "l3", text: "Write to someone you've lost touch with." },
+    { id: "l4", text: "Write to your future self, to be opened in ten years." },
+    { id: "l5", text: "Write a letter of advice to someone starting what you've finished." },
+  ],
+  reviewChecklist: [
+    "It sounds like me talking to this person",
+    "It includes something only they would understand",
+    "It says the thing I actually wanted to say",
+  ],
+  modelTexts: [{ title: "Letters to a Young Poet", author: "Rainer Maria Rilke" }],
+};
+
+const poetry: PracticeMode = {
+  id: "poetry",
+  name: "Poetry",
+  description: "Compression, image and sound. Every word earns its place.",
+  category: "creative",
+  defaultMinutes: 15,
+  defaultWords: 150,
+  structureHint: "Start from a concrete image; let line breaks do work.",
+  prompts: [
+    { id: "po1", text: "Describe rain without the word 'rain'." },
+    { id: "po2", text: "Write a poem about a sound you heard today." },
+    { id: "po3", text: "Write about a common object as if seeing it for the first time." },
+    { id: "po4", text: "A poem in which every line begins with a verb." },
+    { id: "po5", text: "Write about a place using only what it smells like." },
+  ],
+  reviewChecklist: [
+    "There's at least one striking, concrete image",
+    "I cut every word that wasn't needed",
+    "I read it aloud and the sound works",
+  ],
+  modelTexts: [
+    { title: "The Red Wheelbarrow", author: "William Carlos Williams" },
+    { title: "Wild Geese", author: "Mary Oliver" },
+  ],
+};
+
+const dialogue: PracticeMode = {
+  id: "dialogue",
+  name: "Dialogue",
+  description: "A scene told mostly through what people say, and don't.",
+  category: "creative",
+  defaultMinutes: 20,
+  defaultWords: 400,
+  structureHint: "Two people, two wants, and subtext doing the work.",
+  prompts: [
+    { id: "d1", text: "Two people argue, but neither says what they mean." },
+    { id: "d2", text: "A job interview where the interviewer is more nervous." },
+    { id: "d3", text: "Siblings divide their parents' belongings." },
+    { id: "d4", text: "A conversation between two people who used to be close." },
+    { id: "d5", text: "Someone tries to apologize without admitting anything." },
+  ],
+  reviewChecklist: [
+    "Each speaker sounds different",
+    "The real conflict is under the words",
+    "I cut small talk that doesn't move the scene",
+  ],
+  modelTexts: [{ title: "Hills Like White Elephants", author: "Ernest Hemingway" }],
+};
+
+/** Rewrites one of your own pieces; the setup screen picks the source piece. */
+const rewrite: PracticeMode = {
+  id: "rewrite",
+  name: "Rewrite challenge",
+  description: "Take one of your pieces and rewrite it in a new form or for a new reader.",
+  category: "expository",
+  defaultMinutes: 20,
+  defaultWords: 400,
+  structureHint: "Keep the core idea; change everything else.",
+  prompts: [
+    {
+      id: "rw1",
+      text: "Rewrite it for a ten-year-old.",
+      audience: "A ten-year-old",
+      purpose: "Explain simply",
+    },
+    { id: "rw2", text: "Rewrite it in half the words.", purpose: "Compress" },
+    { id: "rw3", text: "Rewrite it as a short story." },
+    { id: "rw4", text: "Rewrite it as a persuasive letter.", purpose: "Persuade" },
+    { id: "rw5", text: "Rewrite it from the opposite point of view." },
+  ],
+  reviewChecklist: [
+    "The core idea survived",
+    "The new form or audience changed how I wrote it",
+    "I learned something about the original",
+  ],
+  modelTexts: [{ title: "Exercises in Style", author: "Raymond Queneau" }],
+};
+
+export const MODES: PracticeMode[] = [
+  journal,
+  essay,
+  article,
+  story,
+  persuasive,
+  bookChapter,
+  technical,
+  review,
+  letter,
+  poetry,
+  dialogue,
+  rewrite,
+];
 
 export function getMode(id: string): PracticeMode | undefined {
   return MODES.find((m) => m.id === id);

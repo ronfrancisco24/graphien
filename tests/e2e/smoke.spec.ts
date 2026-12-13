@@ -65,3 +65,16 @@ test("finishing a session starts the streak", async ({ page }) => {
   await expect(page.getByTestId("streak")).toContainText("1 day streak");
   await expect(page.getByTestId("streak-summary")).toContainText("2 words today");
 });
+
+test("rewrite challenge shows the original piece while writing", async ({ page }) => {
+  await page.goto("/#/today");
+  const { writePiece } = await import("./helpers");
+  await writePiece(page, "The original text");
+
+  await page.getByText("Rewrite challenge", { exact: true }).click();
+  await expect(page.getByTestId("model-texts")).toContainText("Exercises in Style");
+  await expect(page.getByRole("button", { name: "Start writing" })).toBeDisabled();
+  await page.getByLabel("Piece to rewrite").selectOption({ label: "The original text" });
+  await page.getByRole("button", { name: "Start writing" }).click();
+  await expect(page.getByTestId("source-text")).toHaveText("The original text");
+});

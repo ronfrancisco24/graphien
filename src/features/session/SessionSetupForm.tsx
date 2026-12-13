@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { listPieces } from "../../data/repos/pieces";
+import type { Piece } from "../../data/types";
 import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
 import type { ConstraintType, SessionSetup } from "../../data/types";
 import { Button, Field, inputClass } from "../../components/ui";
@@ -22,6 +24,20 @@ export function SessionSetupForm({
   const [minutes, setMinutes] = useState(mode.defaultMinutes);
   const [words, setWords] = useState(mode.defaultWords);
   const [endWhen, setEndWhen] = useState<"first" | "all">("first");
+  const [sourcePieceId, setSourcePieceId] = useState("");
+  const [pieces, setPieces] = useState<Piece[]>([]);
+  const isRewrite = mode.id === "rewrite";
+
+  useEffect(() => {
+    if (!isRewrite) return;
+    let cancelled = false;
+    listPieces().then((list) => {
+      if (!cancelled) setPieces(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isRewrite]);
 
   function choosePrompt(next: typeof prompt) {
     setPrompt(next);
@@ -43,7 +59,7 @@ export function SessionSetupForm({
 
   function start(e: React.FormEvent) {
     e.preventDefault();
-    if (!promptText.trim()) return;
+    if (!promptText.trim() || (isRewrite && !sourcePieceId)) return;
     onStart({
       kind: "new",
       modeId: mode.id,
@@ -58,6 +74,7 @@ export function SessionSetupForm({
         ...(type === "both" ? { endWhen } : {}),
       },
       strict: false,
+      ...(isRewrite ? { sourcePieceId } : {}),
     });
   }
 
@@ -107,6 +124,42 @@ export function SessionSetupForm({
         </div>
         {mode.structureHint && <p className="mt-1 text-sm text-stone-500">{mode.structureHint}</p>}
       </Field>
+
+      {mode.modelTexts.length > 0 && (
+        <p className="-mt-2 mb-4 text-sm text-stone-500" data-testid="model-texts">
+          Read for this form:{" "}
+          {mode.modelTexts.map((t, i) => (
+            <span key={t.title}>
+              {i > 0 && "; "}
+              <cite>{t.title}</cite> by {t.author}
+            </span>
+          ))}
+        </p>
+      )}
+
+      {isRewrite && (
+        <Field label="Piece to rewrite" htmlFor="source">
+          {pieces.length === 0 ? (
+            <p className="text-sm text-stone-500">
+              Write a few pieces first; then you can rewrite them here.
+            </p>
+          ) : (
+            <select
+              id="source"
+              className={inputClass}
+              value={sourcePieceId}
+              onChange={(e) => setSourcePieceId(e.target.value)}
+            >
+              <option value="">Choose a piece…</option>
+              {pieces.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Audience" htmlFor="audience">
@@ -207,7 +260,11 @@ export function SessionSetupForm({
         )}
       </div>
 
-      <Button type="submit" variant="primary" disabled={!promptText.trim()}>
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={!promptText.trim() || (isRewrite && !sourcePieceId)}
+      >
         Start writing
       </Button>
     </form>

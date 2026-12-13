@@ -9,6 +9,7 @@ import { playChime } from "../../lib/chime";
 import { Button } from "../../components/ui";
 import { useSetting } from "../settings/useSetting";
 import { registerFlush } from "../../platform/flush";
+import { getPiece, getRevision } from "../../data/repos/pieces";
 
 const AUTOSAVE_MS = 1000;
 const TIME_SAVE_MS = 15_000;
@@ -38,6 +39,21 @@ export function WritingSession({
   const [timerHidden, setTimerHidden] = useState(false);
   const [sidebar, setSidebar] = useState(true);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [source, setSource] = useState<{ title: string; body: string } | null>(null);
+
+  // Rewrite challenge: show the original alongside.
+  useEffect(() => {
+    if (!setup.sourcePieceId) return;
+    let cancelled = false;
+    (async () => {
+      const piece = await getPiece(setup.sourcePieceId!);
+      const rev = piece?.currentRevisionId ? await getRevision(piece.currentRevisionId) : null;
+      if (!cancelled && piece && rev) setSource({ title: piece.title, body: rev.body });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setup.sourcePieceId]);
 
   const words = countWords(body);
   const p = progress(setup.constraint, activeSeconds, words);
@@ -233,6 +249,17 @@ export function WritingSession({
               <>
                 <h2 className="mb-1 font-semibold">Structure</h2>
                 <p className="mb-4 text-stone-600 dark:text-stone-400">{mode.structureHint}</p>
+              </>
+            )}
+            {source && (
+              <>
+                <h2 className="mb-1 font-semibold">Rewriting: {source.title}</h2>
+                <p
+                  className="mb-4 max-h-80 overflow-auto font-serif whitespace-pre-wrap text-stone-600 dark:text-stone-400"
+                  data-testid="source-text"
+                >
+                  {source.body}
+                </p>
               </>
             )}
             {vim && (
