@@ -109,3 +109,20 @@ describe("edit drafts", () => {
     expect(await getDraft()).not.toBeNull();
   });
 });
+
+describe("finishSession with vocabulary", () => {
+  it("records usage and reschedules target words in the same save", async () => {
+    const { addWord, listWords } = await import("./vocab");
+    const w = await addWord({ word: "luminous" });
+    const d = draft({ body: "A luminous evening." });
+    d.setup.vocabWordIds = [w.id];
+    await finishSession(d, {
+      title: "Evening",
+      reflection: { checklist: {} },
+      vocab: [{ word: w, natural: true }],
+      now: new Date("2026-12-14T00:00:00Z"),
+    });
+    const [after] = await listWords();
+    expect(after).toMatchObject({ usageCount: 1, status: "practicing", intervalDays: 3 });
+  });
+});

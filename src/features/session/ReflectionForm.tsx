@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getWords, type UsageResult, type VocabWord } from "../../data/repos/vocab";
+import { findUsages } from "../../lib/stem";
 import { getMode } from "../../content/modes";
 import type { Draft, Reflection } from "../../data/types";
 import { countWords } from "../../lib/wordCount";
@@ -12,7 +14,7 @@ export function ReflectionForm({
   onBack,
 }: {
   draft: Draft;
-  onSave: (title: string, reflection: Reflection) => Promise<void>;
+  onSave: (title: string, reflection: Reflection, vocab: UsageResult[]) => Promise<void>;
   onBack: () => void;
 }) {
   const mode = getMode(draft.setup.modeId);
@@ -22,16 +24,42 @@ export function ReflectionForm({
   const [metPurpose, setMetPurpose] = useState<Reflection["metPurpose"]>();
   const [hardest, setHardest] = useState("");
   const [saving, setSaving] = useState(false);
+  const [vocab, setVocab] = useState<{ word: VocabWord; used: boolean }[]>([]);
+  const [natural, setNatural] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const ids = draft.setup.vocabWordIds;
+    if (!ids?.length) return;
+    let cancelled = false;
+    getWords(ids).then((words) => {
+      if (cancelled) return;
+      const found = findUsages(
+        draft.body,
+        words.map((w) => w.word),
+      );
+      setVocab(words.map((w) => ({ word: w, used: found.get(w.word)!.length > 0 })));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [draft]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave(title, {
-        checklist: Object.fromEntries(checklist.map((item) => [item, !!checked[item]])),
-        metPurpose,
-        hardest: hardest.trim() || undefined,
-      });
+      const vocabResults = vocab
+        .filter((v) => v.used)
+        .map((v) => ({ word: v.word, natural: natural[v.word.id] ?? true }));
+      await onSave(
+        title,
+        {
+          checklist: Object.fromEntries(checklist.map((item) => [item, !!checked[item]])),
+          metPurpose,
+          hardest: hardest.trim() || undefined,
+        },
+        vocabResults,
+      );
     } finally {
       setSaving(false);
     }
@@ -91,6 +119,41 @@ export function ReflectionForm({
             ))}
             <span className="text-stone-500">1 = not at all · 5 = completely</span>
           </div>
+        </fieldset>
+      )}
+
+      {vocab.length > 0 && (
+        <fieldset className="mb-6" aria-label="Vocabulary">
+          <legend className="mb-2 text-sm font-medium">Vocabulary</legend>
+          {vocab.map(({ word, used }) => (
+            <div key={word.id} className="mb-1 flex items-center gap-3 text-sm">
+              <strong className="w-32">{word.word}</strong>
+              {used ? (
+                <>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="radio"
+                      name={`natural-${word.id}`}
+                      checked={natural[word.id] ?? true}
+                      onChange={() => setNatural({ ...natural, [word.id]: true })}
+                    />
+                    felt natural
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="radio"
+                      name={`natural-${word.id}`}
+                      checked={natural[word.id] === false}
+                      onChange={() => setNatural({ ...natural, [word.id]: false })}
+                    />
+                    felt forced
+                  </label>
+                </>
+              ) : (
+                <span className="text-stone-500">not used this time</span>
+              )}
+            </div>
+          ))}
         </fieldset>
       )}
 

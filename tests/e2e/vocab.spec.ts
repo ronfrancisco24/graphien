@@ -14,3 +14,32 @@ test("word bank: add a word and a pack, filter", async ({ page }) => {
   await page.getByLabel("Status").selectOption("confident");
   await expect(page.getByText("No words with this status.")).toBeVisible();
 });
+
+test("practice a word in a session: highlight, tick, rate, progress", async ({ page }) => {
+  await page.goto("/#/vocabulary");
+  await page.getByLabel("Word", { exact: true }).fill("shimmer");
+  await page.getByRole("button", { name: "Add word", exact: true }).click();
+
+  await page.getByRole("link", { name: "Today" }).click();
+  await page.getByText("Journal", { exact: true }).click();
+  await page.getByLabel("Open").check();
+  await page.getByRole("button", { name: "Pick words due" }).click();
+  await expect(page.getByRole("button", { name: "Remove shimmer" })).toBeVisible();
+  await page.getByRole("button", { name: "Start writing" }).click();
+
+  const targets = page.getByTestId("vocab-targets");
+  await expect(targets).toContainText("Vocabulary (0/1)");
+  await page.getByLabel("Writing area").click();
+  await page.keyboard.type("The lake shimmered at dusk.");
+  await expect(targets).toContainText("Vocabulary (1/1)");
+  await expect(page.locator(".cm-vocab-hit")).toHaveText("shimmered");
+
+  await page.getByRole("button", { name: "Finish" }).first().click();
+  await expect(page.getByLabel("felt natural")).toBeChecked();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Saved" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Vocabulary" }).click();
+  await expect(page.getByTestId("word-list")).toContainText("practicing");
+  await expect(page.getByTestId("word-list")).toContainText("used 1 time");
+});

@@ -12,6 +12,8 @@ import { registerFlush } from "../../platform/flush";
 import { getPiece, getRevision, listPieces } from "../../data/repos/pieces";
 import { getProject, orderPieces } from "../../data/repos/projects";
 import { lastParagraphs } from "../../lib/text";
+import { getWords, type VocabWord } from "../../data/repos/vocab";
+import { findUsages } from "../../lib/stem";
 
 const AUTOSAVE_MS = 1000;
 const TIME_SAVE_MS = 15_000;
@@ -42,6 +44,19 @@ export function WritingSession({
   const [sidebar, setSidebar] = useState(true);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [source, setSource] = useState<{ title: string; body: string } | null>(null);
+  const [vocab, setVocab] = useState<VocabWord[]>([]);
+  const [showVocab, setShowVocab] = useState(true);
+
+  useEffect(() => {
+    if (!setup.vocabWordIds?.length) return;
+    let cancelled = false;
+    getWords(setup.vocabWordIds).then((w) => {
+      if (!cancelled) setVocab(w);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [setup.vocabWordIds]);
   const [previous, setPrevious] = useState<{
     project: string;
     title: string;
@@ -85,6 +100,11 @@ export function WritingSession({
   }, [setup.sourcePieceId]);
 
   const words = countWords(body);
+  const vocabWords = useMemo(() => vocab.map((w) => w.word), [vocab]);
+  const used = useMemo(() => {
+    const found = findUsages(body, vocabWords);
+    return new Set(vocabWords.filter((w) => found.get(w)!.length > 0));
+  }, [body, vocabWords]);
   const p = progress(setup.constraint, activeSeconds, words);
   const wasComplete = useRef(p.complete);
 
@@ -171,6 +191,10 @@ export function WritingSession({
       },
       finish: () => void finish(),
       quit: () => void leave(),
+      vocab: () => {
+        setSidebar(true);
+        setShowVocab((v) => !v);
+      },
       pause: () => setPaused(true),
       resume: () => setPaused(false),
       info: () => {
@@ -252,6 +276,7 @@ export function WritingSession({
             commands={commands}
             onChange={setBody}
             onBlur={() => void persist()}
+            highlightWords={vocabWords}
             status={status}
           />
         </div>
@@ -280,6 +305,28 @@ export function WritingSession({
                 <p className="mb-4 text-stone-600 dark:text-stone-400">{mode.structureHint}</p>
               </>
             )}
+            {vocab.length > 0 && showVocab && (
+              <div className="mb-4" data-testid="vocab-targets">
+                <h2 className="mb-1 font-semibold">
+                  Vocabulary ({used.size}/{vocab.length})
+                </h2>
+                <ul className="space-y-1">
+                  {vocab.map((w) => (
+                    <li key={w.id} data-used={used.has(w.word) || undefined}>
+                      <span
+                        className={used.has(w.word) ? "text-green-700 dark:text-green-400" : ""}
+                      >
+                        {used.has(w.word) ? "✓ " : "○ "}
+                        <strong>{w.word}</strong>
+                      </span>
+                      {w.definition && (
+                        <span className="text-stone-600 dark:text-stone-400">: {w.definition}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {previous && (
               <>
                 <h2 className="mb-1 font-semibold">
@@ -306,7 +353,7 @@ export function WritingSession({
             )}
             {vim && (
               <p className="text-xs text-stone-500">
-                :w save · :wq finish · :q leave · :pause · :resume · :wc
+                :w save · :wq finish · :q leave · :pause · :resume · :wc · :vocab
               </p>
             )}
           </aside>

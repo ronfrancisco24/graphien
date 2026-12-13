@@ -18,6 +18,7 @@ import { SessionSetupForm } from "../session/SessionSetupForm";
 import { WritingSession } from "../session/WritingSession";
 import { ReflectionForm } from "../session/ReflectionForm";
 import { useSetting } from "../settings/useSetting";
+import type { UsageResult } from "../../data/repos/vocab";
 import { StreakSummary } from "../goals/StreakSummary";
 
 type Step =
@@ -140,8 +141,8 @@ export function TodayPage() {
     await showSetup();
   }
 
-  async function save(draft: Draft, title: string, reflection: Reflection) {
-    const result = await finishSession(draft, { title, reflection });
+  async function save(draft: Draft, title: string, reflection: Reflection, vocab: UsageResult[]) {
+    const result = await finishSession(draft, { title, reflection, vocab });
     setStep({
       kind: "done",
       result,
@@ -217,7 +218,7 @@ export function TodayPage() {
       return (
         <ReflectionForm
           draft={step.draft}
-          onSave={(title, reflection) => save(step.draft, title, reflection)}
+          onSave={(title, reflection, vocab) => save(step.draft, title, reflection, vocab)}
           onBack={() => setStep({ kind: "writing", draft: step.draft })}
         />
       );

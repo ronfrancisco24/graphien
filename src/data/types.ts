@@ -50,6 +50,8 @@ export interface SessionSetup {
   sourcePieceId?: string;
   /** New piece goes into this project (e.g. the next chapter of a book). */
   projectId?: string;
+  /** Vocabulary words to practice in this session. */
+  vocabWordIds?: string[];
   promptId?: string;
   promptText: string;
   audience: string;

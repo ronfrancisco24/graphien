@@ -1,6 +1,7 @@
 import { getDb, type Statement } from "../db";
 import type { Draft, Reflection, Session, SessionConstraint } from "../types";
 import { newPieceStatements, newRevisionStatements } from "./pieces";
+import { usageStatements, type UsageResult } from "./vocab";
 import { countWords } from "../../lib/wordCount";
 import { progress } from "../../lib/sessionClock";
 
@@ -46,7 +47,7 @@ export interface FinishResult {
  */
 export async function finishSession(
   draft: Draft,
-  opts: { title: string; reflection: Reflection; now?: Date },
+  opts: { title: string; reflection: Reflection; vocab?: UsageResult[]; now?: Date },
 ): Promise<FinishResult> {
   const db = await getDb();
   const now = (opts.now ?? new Date()).toISOString();
@@ -68,8 +69,8 @@ export async function finishSession(
   // The session row goes first so revisions can reference it.
   stmts.push({
     sql: `INSERT INTO sessions (id, kind, piece_id, constraint_json, strict, started_at, ended_at,
-            active_seconds, overtime_seconds, words_written, reflection_json)
-          VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            active_seconds, overtime_seconds, words_written, reflection_json, vocab_target_ids)
+          VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     params: [
       sessionId,
       setup.kind,
@@ -81,6 +82,7 @@ export async function finishSession(
       overtimeSeconds,
       Math.max(0, words - draft.startWords),
       JSON.stringify(opts.reflection),
+      JSON.stringify(setup.vocabWordIds ?? []),
     ],
   });
 
@@ -106,6 +108,7 @@ export async function finishSession(
   }
 
   stmts.push(
+    ...usageStatements(opts.vocab ?? [], { pieceId, revisionId }, opts.now ?? new Date()),
     { sql: `UPDATE sessions SET piece_id = $1 WHERE id = $2`, params: [pieceId, sessionId] },
     { sql: `DELETE FROM drafts WHERE id = 'current'`, params: [] },
   );

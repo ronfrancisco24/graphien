@@ -5,6 +5,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { getCM, vim } from "@replit/codemirror-vim";
 import { countWords } from "../lib/wordCount";
+import { highlightWords as highlightWordsExt } from "./highlightWords";
 import {
   applyVimMappings,
   bindVimTarget,
@@ -31,6 +32,8 @@ export interface EditorProps {
   onBlur?: () => void;
   /** Extra items for the status bar (timer, targets). */
   status?: React.ReactNode;
+  /** Words to highlight wherever they're used (vocabulary targets). */
+  highlightWords?: string[];
 }
 
 /** Relative line-number gutter; rebuilt when the cursor moves to another line. */
@@ -59,11 +62,14 @@ export function Editor({
   onChange,
   onBlur,
   status,
+  highlightWords = [],
 }: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const docRef = useRef(initialValue);
   const gutter = useRef(new Compartment());
+  const highlights = useRef(new Compartment());
+  const highlightKey = highlightWords.join("\u0000");
   const callbacks = useRef({
     onChange,
     onBlur,
@@ -97,6 +103,7 @@ export function Editor({
           markdown(),
           EditorView.lineWrapping,
           gutter.current.of([]),
+          highlights.current.of([]),
           EditorView.contentAttributes.of({ "aria-label": "Writing area" }),
           EditorView.domEventHandlers({ blur: () => void callbacks.current.onBlur?.() }),
           ...(placeholder ? [cmPlaceholder(placeholder)] : []),
@@ -155,6 +162,13 @@ export function Editor({
       effects: gutter.current.reconfigure(relativeNumbers ? relativeGutter() : []),
     });
   }, [relativeNumbers, vimEnabled]);
+
+  useEffect(() => {
+    const words = highlightKey ? highlightKey.split("\u0000") : [];
+    viewRef.current?.dispatch({
+      effects: highlights.current.reconfigure(words.length ? highlightWordsExt(words) : []),
+    });
+  }, [highlightKey, vimEnabled]);
 
   useEffect(() => {
     if (!message) return;

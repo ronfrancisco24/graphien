@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { listPieces } from "../../data/repos/pieces";
 import { listProjects, type Project } from "../../data/repos/projects";
+import { listWords, wordsDue, type VocabWord } from "../../data/repos/vocab";
+
+const MAX_VOCAB = 5;
 import type { Piece } from "../../data/types";
 import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
 import type { ConstraintType, SessionSetup } from "../../data/types";
@@ -34,6 +37,18 @@ export function SessionSetupForm({
   const [sourcePieceId, setSourcePieceId] = useState("");
   const [projectId, setProjectId] = useState(initialProjectId);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [bank, setBank] = useState<VocabWord[]>([]);
+  const [vocabIds, setVocabIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listWords().then((w) => {
+      if (!cancelled) setBank(w);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +110,7 @@ export function SessionSetupForm({
       strict: false,
       ...(isRewrite ? { sourcePieceId } : {}),
       ...(projectId ? { projectId } : {}),
+      ...(vocabIds.length ? { vocabWordIds: vocabIds } : {}),
     });
   }
 
@@ -226,6 +242,60 @@ export function SessionSetupForm({
           </select>
         </Field>
       )}
+
+      <fieldset className="mb-4" aria-label="Vocabulary practice">
+        <legend className="mb-2 text-sm font-medium">Vocabulary practice (optional)</legend>
+        {bank.length === 0 ? (
+          <p className="text-sm text-stone-500">
+            Add words on the Vocabulary page to practice them in your writing.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {vocabIds.map((id) => {
+              const w = bank.find((b) => b.id === id);
+              return (
+                <span
+                  key={id}
+                  className="flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-sm dark:bg-amber-950"
+                >
+                  {w?.word}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${w?.word}`}
+                    onClick={() => setVocabIds(vocabIds.filter((v) => v !== id))}
+                    className="text-stone-500 hover:text-stone-900"
+                  >
+                    ×
+                  </button>
+                </span>
+              );
+            })}
+            {vocabIds.length < MAX_VOCAB && (
+              <select
+                aria-label="Add a vocabulary word"
+                className={`${inputClass} w-auto`}
+                value=""
+                onChange={(e) => e.target.value && setVocabIds([...vocabIds, e.target.value])}
+              >
+                <option value="">Add a word…</option>
+                {bank
+                  .filter((w) => !vocabIds.includes(w.id))
+                  .map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.word}
+                    </option>
+                  ))}
+              </select>
+            )}
+            <Button
+              onClick={async () => setVocabIds((await wordsDue(3)).map((w) => w.id))}
+              title="Words you haven't used yet or that are due for review"
+            >
+              Pick words due
+            </Button>
+          </div>
+        )}
+      </fieldset>
 
       <fieldset className="mb-4">
         <legend className="mb-2 text-sm font-medium">Limit</legend>

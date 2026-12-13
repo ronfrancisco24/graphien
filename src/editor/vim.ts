@@ -14,6 +14,8 @@ export interface EditorCommands {
   resume?: () => void;
   /** :wc: text to show in the status bar */
   info?: () => string;
+  /** :vocab: toggle the vocabulary sidebar */
+  vocab?: () => void;
 }
 
 interface Target {
@@ -86,6 +88,11 @@ export function registerVimCommands(): void {
     "resume",
     "res",
     command((t) => call(t, t.commands.resume, "Resumed")),
+  );
+  Vim.defineEx(
+    "vocab",
+    "voc",
+    command((t) => call(t, t.commands.vocab)),
   );
   Vim.defineEx(
     "wc",
