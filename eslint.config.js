@@ -22,7 +22,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/data/**/*.ts"],
+    files: ["src/data/**/*.ts", "src/**/*.test.{ts,tsx}"],
     rules: { "no-restricted-imports": "off" },
   },
 );
