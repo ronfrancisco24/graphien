@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router";
+import { useAppearance } from "../features/settings/useAppearance";
 
 const NAV = [
   { to: "/today", label: "Today" },
@@ -10,6 +11,7 @@ const NAV = [
 ];
 
 export function Layout() {
+  useAppearance();
   return (
     <div className="flex h-full">
       <nav

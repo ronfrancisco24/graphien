@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+/* Dark mode follows the .dark class set from Settings (system / light / dark / sepia). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Sepia: warm paper tones by remapping the stone palette every component uses. */
+.sepia {
+  --color-stone-50: #f6efdf;
+  --color-stone-100: #efe5cf;
+  --color-stone-200: #e3d5b8;
+  --color-stone-300: #d2c09c;
+  --color-stone-400: #b09c78;
+  --color-stone-500: #8a7657;
+  --color-stone-600: #6b5a40;
+  --color-stone-700: #54452f;
+  --color-stone-800: #3d3121;
+  --color-stone-900: #2b2216;
+  --color-stone-950: #1d170f;
+}
+
+:root {
+  --editor-font: ui-serif, Georgia, "Iowan Old Style", serif;
+  --editor-width: 42rem;
+  --editor-size: 17px;
+}
+
 html,
 body,
 #root {
@@ -13,17 +37,17 @@ body {
 /* Editor */
 .cm-editor {
   height: 100%;
-  font-size: 1.0625rem;
+  font-size: var(--editor-size);
 }
 .cm-editor.cm-focused {
   outline: none;
 }
 .cm-scroller {
-  font-family: ui-serif, Georgia, "Iowan Old Style", serif;
+  font-family: var(--editor-font);
   line-height: 1.7;
 }
 .cm-content {
-  max-width: 42rem;
+  max-width: var(--editor-width);
   margin: 0 auto;
   padding: 2rem 1rem;
 }

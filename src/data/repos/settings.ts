@@ -1,7 +1,16 @@
 import { getDb } from "../db";
 
 /** Typed settings keys and defaults. See docs/data-model.md "Settings". */
+export type Theme = "system" | "light" | "dark" | "sepia";
+export type EditorFont = "serif" | "sans" | "mono";
+export type EditorWidth = "narrow" | "medium" | "wide";
+
 export interface Settings {
+  "appearance.theme": Theme;
+  "editor.font": EditorFont;
+  "editor.width": EditorWidth;
+  /** Editor text size in px. */
+  "editor.fontSize": number;
   "editor.vim": boolean;
   /** j/k move by wrapped line instead of by paragraph. */
   "editor.vimDisplayLines": boolean;
@@ -19,6 +28,10 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  "appearance.theme": "system",
+  "editor.font": "serif",
+  "editor.width": "medium",
+  "editor.fontSize": 17,
   "editor.vim": false,
   "editor.vimDisplayLines": true,
   "editor.relativeNumbers": false,

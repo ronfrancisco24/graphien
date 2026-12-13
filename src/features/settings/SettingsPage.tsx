@@ -2,6 +2,7 @@ import { useState } from "react";
 import { parseVimrc } from "../../editor/vim";
 import { useSetting } from "./useSetting";
 import { DataSection } from "./DataSection";
+import { AppearanceSection } from "./AppearanceSection";
 
 function Toggle({
   label,
@@ -82,6 +83,9 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl p-8">
       <h1 className="mb-8 font-serif text-2xl font-semibold">Settings</h1>
+      <Section title="Appearance">
+        <AppearanceSection />
+      </Section>
       <Section title="Editor">
         <Toggle
           label="Vim mode"
