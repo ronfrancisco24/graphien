@@ -11,6 +11,7 @@ import {
 import type { Piece, Revision } from "../../data/types";
 import { Button, inputClass } from "../../components/ui";
 import { useSetting } from "../settings/useSetting";
+import { registerFlush } from "../../platform/flush";
 
 type Loaded = { piece: Piece; current: Revision; draft: EditDraft | null };
 
@@ -120,6 +121,21 @@ function PieceEditor({
     );
     return () => clearTimeout(id);
   }, [body, base, piece.id]);
+
+  // Before the app hides or quits, keep unsaved edits as a draft.
+  useEffect(
+    () =>
+      registerFlush(async () => {
+        if (bodyRef.current === base.body) return;
+        await saveEditDraft({
+          pieceId: piece.id,
+          baseRevisionId: base.id,
+          body: bodyRef.current,
+          updatedAt: new Date().toISOString(),
+        });
+      }),
+    [base, piece.id],
+  );
 
   const save = useCallback(async (): Promise<boolean> => {
     if (bodyRef.current === base.body) return false;

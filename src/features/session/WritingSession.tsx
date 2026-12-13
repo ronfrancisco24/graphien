@@ -8,6 +8,7 @@ import { formatDuration, progress } from "../../lib/sessionClock";
 import { playChime } from "../../lib/chime";
 import { Button } from "../../components/ui";
 import { useSetting } from "../settings/useSetting";
+import { registerFlush } from "../../platform/flush";
 
 const AUTOSAVE_MS = 1000;
 const TIME_SAVE_MS = 15_000;
@@ -58,6 +59,9 @@ export function WritingSession({
     await saveDraft(draft);
     return draft;
   }, [initial]);
+
+  // Saved before the app hides to the tray or quits
+  useEffect(() => registerFlush(persist), [persist]);
 
   // Timer
   useEffect(() => {

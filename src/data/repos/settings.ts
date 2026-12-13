@@ -25,6 +25,12 @@ export interface Settings {
   "goals.graceDaysPerWeek": number;
   /** ISO time of the last JSON backup export, "" if never. */
   "data.lastBackupAt": string;
+  /** Closing the window keeps Graphien running in the tray. */
+  "app.closeToTray": boolean;
+  /** Global shortcut that shows the window, e.g. "Ctrl+Alt+G". "" = none. */
+  "app.showShortcut": string;
+  /** Global shortcut that opens a new session. "" = none. */
+  "app.sessionShortcut": string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -40,6 +46,9 @@ export const DEFAULT_SETTINGS: Settings = {
   "session.chime": true,
   "goals.graceDaysPerWeek": 1,
   "data.lastBackupAt": "",
+  "app.closeToTray": true,
+  "app.showShortcut": "Ctrl+Alt+G",
+  "app.sessionShortcut": "",
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

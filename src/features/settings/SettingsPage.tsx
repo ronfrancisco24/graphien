@@ -3,6 +3,8 @@ import { parseVimrc } from "../../editor/vim";
 import { useSetting } from "./useSetting";
 import { DataSection } from "./DataSection";
 import { AppearanceSection } from "./AppearanceSection";
+import { DesktopSection } from "./DesktopSection";
+import { isTauri } from "../../platform";
 
 function Toggle({
   label,
@@ -109,6 +111,11 @@ export function SettingsPage() {
         />
         {vim && <VimrcEditor />}
       </Section>
+      {isTauri() && (
+        <Section title="Desktop">
+          <DesktopSection />
+        </Section>
+      )}
       <Section title="Data">
         <DataSection />
       </Section>
