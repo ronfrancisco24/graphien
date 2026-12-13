@@ -35,3 +35,12 @@ it("a change made before the stored value loads is not overwritten", async () =>
   await waitFor(() => expect(result.current[0]).toBe(true));
   expect(result.current[0]).toBe(true);
 });
+
+it("a change is seen by every component using the same setting", async () => {
+  release();
+  const a = renderHook(() => useSetting("editor.font"));
+  const b = renderHook(() => useSetting("editor.font"));
+  act(() => a.result.current[1]("mono"));
+  expect(b.result.current[0]).toBe("mono");
+  await waitFor(async () => expect(await getSetting("editor.font")).toBe("mono"));
+});
