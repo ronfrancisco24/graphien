@@ -11,6 +11,8 @@ import {
 import type { Piece, Revision } from "../../data/types";
 import { getMode } from "../../content/modes";
 import { Button, inputClass } from "../../components/ui";
+import { pieceFileName, pieceToMarkdown } from "../../lib/markdown";
+import { saveTextFile } from "../../platform/files";
 
 export function PiecePage() {
   const { pieceId = "" } = useParams();
@@ -154,6 +156,17 @@ export function PiecePage() {
             >
               Edit
             </Link>
+            <Button
+              onClick={() =>
+                void saveTextFile(
+                  pieceFileName(piece),
+                  pieceToMarkdown(piece, current?.body ?? "", mode?.name ?? piece.modeId),
+                  [{ name: "Markdown", extensions: ["md"] }],
+                )
+              }
+            >
+              Export Markdown
+            </Button>
             <Button
               variant="danger"
               onClick={async () => {

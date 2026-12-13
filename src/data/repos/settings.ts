@@ -14,6 +14,8 @@ export interface Settings {
   "session.chime": boolean;
   /** Missed days forgiven per 7 days before a streak resets. */
   "goals.graceDaysPerWeek": number;
+  /** ISO time of the last JSON backup export, "" if never. */
+  "data.lastBackupAt": string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "session.lastModeId": "journal",
   "session.chime": true,
   "goals.graceDaysPerWeek": 1,
+  "data.lastBackupAt": "",
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

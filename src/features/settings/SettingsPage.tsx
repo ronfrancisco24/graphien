@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { parseVimrc } from "../../editor/vim";
 import { useSetting } from "./useSetting";
+import { DataSection } from "./DataSection";
 
 function Toggle({
   label,
@@ -103,6 +104,9 @@ export function SettingsPage() {
           disabled={!vim}
         />
         {vim && <VimrcEditor />}
+      </Section>
+      <Section title="Data">
+        <DataSection />
       </Section>
     </div>
   );
