@@ -1,0 +1,126 @@
+import { getDb, type Statement } from "../db";
+import type { Draft, Reflection, Session, SessionConstraint } from "../types";
+import { newPieceStatements, newRevisionStatements } from "./pieces";
+import { countWords } from "../../lib/wordCount";
+import { progress } from "../../lib/sessionClock";
+
+interface SessionRow {
+  id: string;
+  kind: "new" | "revise";
+  piece_id: string | null;
+  constraint_json: string;
+  strict: number;
+  started_at: string;
+  ended_at: string | null;
+  active_seconds: number;
+  overtime_seconds: number;
+  words_written: number;
+  reflection_json: string | null;
+}
+
+const toSession = (r: SessionRow): Session => ({
+  id: r.id,
+  kind: r.kind,
+  pieceId: r.piece_id,
+  constraint: JSON.parse(r.constraint_json) as SessionConstraint,
+  strict: r.strict === 1,
+  startedAt: r.started_at,
+  endedAt: r.ended_at,
+  activeSeconds: r.active_seconds,
+  overtimeSeconds: r.overtime_seconds,
+  wordsWritten: r.words_written,
+  reflection: r.reflection_json ? (JSON.parse(r.reflection_json) as Reflection) : null,
+});
+
+export interface FinishResult {
+  sessionId: string;
+  pieceId: string;
+  revisionId: string;
+}
+
+/**
+ * Ends a session: saves the piece (new) or a new revision (revise), the
+ * session record and its reflection, and clears the draft — all in one transaction.
+ */
+export async function finishSession(
+  draft: Draft,
+  opts: { title: string; reflection: Reflection; now?: Date },
+): Promise<FinishResult> {
+  const db = await getDb();
+  const now = (opts.now ?? new Date()).toISOString();
+  const { setup } = draft;
+  const sessionId = crypto.randomUUID();
+  const revisionId = crypto.randomUUID();
+  const words = countWords(draft.body);
+  const { overtimeSeconds } = progress(setup.constraint, draft.activeSeconds, words);
+
+  let pieceId: string;
+  const stmts: Statement[] = [];
+  if (setup.kind === "revise") {
+    if (!setup.pieceId) throw new Error("revise session without pieceId");
+    pieceId = setup.pieceId;
+  } else {
+    pieceId = crypto.randomUUID();
+  }
+
+  // The session row goes first so revisions can reference it.
+  stmts.push({
+    sql: `INSERT INTO sessions (id, kind, piece_id, constraint_json, strict, started_at, ended_at,
+            active_seconds, overtime_seconds, words_written, reflection_json)
+          VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    params: [
+      sessionId,
+      setup.kind,
+      JSON.stringify(setup.constraint),
+      setup.strict ? 1 : 0,
+      draft.startedAt,
+      now,
+      draft.activeSeconds,
+      overtimeSeconds,
+      Math.max(0, words - draft.startWords),
+      JSON.stringify(opts.reflection),
+    ],
+  });
+
+  if (setup.kind === "revise") {
+    stmts.push(...newRevisionStatements(pieceId, revisionId, draft.body, now, { sessionId }));
+  } else {
+    stmts.push(
+      ...newPieceStatements(
+        {
+          title: opts.title.trim() || "Untitled",
+          modeId: setup.modeId,
+          body: draft.body,
+          promptText: setup.promptText,
+          audience: setup.audience,
+          purpose: setup.purpose,
+          sessionId,
+        },
+        { pieceId, revisionId },
+        now,
+      ),
+    );
+  }
+
+  stmts.push(
+    { sql: `UPDATE sessions SET piece_id = $1 WHERE id = $2`, params: [pieceId, sessionId] },
+    { sql: `DELETE FROM drafts WHERE id = 'current'`, params: [] },
+  );
+
+  await db.batch(stmts);
+  return { sessionId, pieceId, revisionId };
+}
+
+/** Finished sessions, newest first. */
+export async function listSessions(opts: { since?: string } = {}): Promise<Session[]> {
+  const db = await getDb();
+  const rows = opts.since
+    ? await db.select<SessionRow>(
+        `SELECT * FROM sessions WHERE ended_at IS NOT NULL AND ended_at >= $1 ORDER BY ended_at DESC`,
+        [opts.since],
+      )
+    : await db.select<SessionRow>(
+        `SELECT * FROM sessions WHERE ended_at IS NOT NULL ORDER BY ended_at DESC`,
+      );
+  return rows.map(toSession);
+}
