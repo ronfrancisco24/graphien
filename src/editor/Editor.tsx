@@ -1,38 +1,90 @@
-import { useEffect, useRef, useState } from "react";
-import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, placeholder as cmPlaceholder } from "@codemirror/view";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers, placeholder as cmPlaceholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { getCM, vim } from "@replit/codemirror-vim";
 import { countWords } from "../lib/wordCount";
+import {
+  applyVimMappings,
+  bindVimTarget,
+  parseVimrc,
+  registerVimCommands,
+  type EditorCommands,
+} from "./vim";
 
+export type { EditorCommands } from "./vim";
 export type VimMode = "normal" | "insert" | "visual" | "replace";
 
-interface EditorProps {
+export interface EditorProps {
   initialValue?: string;
   vimEnabled: boolean;
+  /** j/k move by wrapped (display) line. */
+  displayLines?: boolean;
+  /** User mappings, one per line. */
+  vimrc?: string;
+  relativeNumbers?: boolean;
+  onRelativeNumbersChange?: (on: boolean) => void;
   placeholder?: string;
+  commands?: EditorCommands;
   onChange?: (value: string) => void;
+  onBlur?: () => void;
+  /** Extra items for the status bar (timer, targets). */
+  status?: React.ReactNode;
+}
+
+/** Relative line-number gutter; rebuilt when the cursor moves to another line. */
+function relativeGutter(): Extension {
+  return lineNumbers({
+    formatNumber: (n, state) => {
+      const current = state.doc.lineAt(state.selection.main.head).number;
+      return n === current ? String(n) : String(Math.abs(n - current));
+    },
+  });
 }
 
 /**
  * The single writing surface (docs/architecture.md "Editor and vim").
  * Vim must be the first extension so its keymap wins over the defaults.
  */
-export function Editor({ initialValue = "", vimEnabled, placeholder, onChange }: EditorProps) {
+export function Editor({
+  initialValue = "",
+  vimEnabled,
+  displayLines = true,
+  vimrc = "",
+  relativeNumbers = false,
+  onRelativeNumbersChange,
+  placeholder,
+  commands,
+  onChange,
+  onBlur,
+  status,
+}: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
   const docRef = useRef(initialValue);
-  const onChangeRef = useRef(onChange);
+  const gutter = useRef(new Compartment());
+  const callbacks = useRef({
+    onChange,
+    onBlur,
+    commands,
+    onRelativeNumbersChange,
+    relativeNumbers,
+  });
   const [words, setWords] = useState(() => countWords(initialValue));
   const [mode, setMode] = useState<VimMode>("normal");
+  const [message, setMessage] = useState<string | null>(null);
+  const vimrcParsed = useMemo(() => parseVimrc(vimrc), [vimrc]);
+  const mappingErrors = vimrcParsed.errors;
 
   useEffect(() => {
-    onChangeRef.current = onChange;
-  }, [onChange]);
+    callbacks.current = { onChange, onBlur, commands, onRelativeNumbersChange, relativeNumbers };
+  });
 
   // Rebuild the view when vim is toggled, keeping the current text.
   useEffect(() => {
     if (!hostRef.current) return;
+    let lastLine = -1;
 
     const view = new EditorView({
       parent: hostRef.current,
@@ -44,28 +96,71 @@ export function Editor({ initialValue = "", vimEnabled, placeholder, onChange }:
           keymap.of([...defaultKeymap, ...historyKeymap]),
           markdown(),
           EditorView.lineWrapping,
+          gutter.current.of([]),
           EditorView.contentAttributes.of({ "aria-label": "Writing area" }),
+          EditorView.domEventHandlers({ blur: () => void callbacks.current.onBlur?.() }),
           ...(placeholder ? [cmPlaceholder(placeholder)] : []),
           EditorView.updateListener.of((u) => {
-            if (!u.docChanged) return;
-            const text = u.state.doc.toString();
-            docRef.current = text;
-            setWords(countWords(text));
-            onChangeRef.current?.(text);
+            if (u.docChanged) {
+              const text = u.state.doc.toString();
+              docRef.current = text;
+              setWords(countWords(text));
+              callbacks.current.onChange?.(text);
+            }
+            if (callbacks.current.relativeNumbers && (u.selectionSet || u.docChanged)) {
+              const line = u.state.doc.lineAt(u.state.selection.main.head).number;
+              if (line !== lastLine) {
+                lastLine = line;
+                // can't dispatch during an update
+                queueMicrotask(() =>
+                  u.view.dispatch({ effects: gutter.current.reconfigure(relativeGutter()) }),
+                );
+              }
+            }
           }),
         ],
       }),
     });
+    viewRef.current = view;
 
+    let unbind = () => {};
     if (vimEnabled) {
+      registerVimCommands();
       getCM(view)?.on("vim-mode-change", (e: { mode: string }) => setMode(e.mode as VimMode));
+      unbind = bindVimTarget({
+        commands: new Proxy({} as EditorCommands, {
+          get: (_, key: keyof EditorCommands) => callbacks.current.commands?.[key],
+        }),
+        notify: setMessage,
+        relativeNumbers: () => callbacks.current.relativeNumbers,
+        setRelativeNumbers: (on) => callbacks.current.onRelativeNumbersChange?.(on),
+      });
     }
     view.focus();
     return () => {
+      unbind();
       view.destroy();
+      viewRef.current = null;
       setMode("normal"); // a rebuilt vim editor starts in normal mode
     };
   }, [vimEnabled, placeholder]);
+
+  // Mappings are global to vim; reapply when settings change.
+  useEffect(() => {
+    if (vimEnabled) applyVimMappings(displayLines, vimrcParsed.mappings);
+  }, [vimEnabled, displayLines, vimrcParsed]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: gutter.current.reconfigure(relativeNumbers ? relativeGutter() : []),
+    });
+  }, [relativeNumbers, vimEnabled]);
+
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(null), 2500);
+    return () => clearTimeout(t);
+  }, [message]);
 
   return (
     <div className="flex h-full flex-col">
@@ -79,8 +174,17 @@ export function Editor({ initialValue = "", vimEnabled, placeholder, onChange }:
             -- {mode.toUpperCase()} --
           </span>
         )}
-        <span className="ml-auto" data-testid="word-count">
-          {words} {words === 1 ? "word" : "words"}
+        {message && <span data-testid="editor-message">{message}</span>}
+        {vimEnabled && mappingErrors.length > 0 && !message && (
+          <span className="text-red-600" title={mappingErrors.join("\n")}>
+            {mappingErrors.length} vim mapping line(s) not understood
+          </span>
+        )}
+        <span className="ml-auto flex items-center gap-4">
+          {status}
+          <span data-testid="word-count">
+            {words} {words === 1 ? "word" : "words"}
+          </span>
         </span>
       </div>
     </div>

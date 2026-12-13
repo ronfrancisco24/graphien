@@ -3,10 +3,18 @@ import { getDb } from "../db";
 /** Typed settings keys and defaults. See docs/data-model.md "Settings". */
 export interface Settings {
   "editor.vim": boolean;
+  /** j/k move by wrapped line instead of by paragraph. */
+  "editor.vimDisplayLines": boolean;
+  "editor.relativeNumbers": boolean;
+  /** User vim mappings (map / nmap / imap / vmap / noremap lines). */
+  "editor.vimrc": string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   "editor.vim": false,
+  "editor.vimDisplayLines": true,
+  "editor.relativeNumbers": false,
+  "editor.vimrc": "",
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
