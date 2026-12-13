@@ -1,53 +1,118 @@
-import { useState } from "react";
-import { Editor } from "../../editor/Editor";
-import { createPiece } from "../../data/repos/pieces";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
+import { clearDraft, getDraft, saveDraft } from "../../data/repos/drafts";
+import { finishSession, type FinishResult } from "../../data/repos/sessions";
+import type { Draft, Reflection, SessionSetup } from "../../data/types";
+import { getMode } from "../../content/modes";
+import { countWords } from "../../lib/wordCount";
+import { Button } from "../../components/ui";
+import { SessionSetupForm } from "../session/SessionSetupForm";
+import { WritingSession } from "../session/WritingSession";
+import { ReflectionForm } from "../session/ReflectionForm";
 import { useSetting } from "../settings/useSetting";
 
-/**
- * Phase 0: a bare editor that can save a piece, to exercise the stack end to end.
- * Session setup, timer and reflection arrive in Phase 1.
- */
-export function TodayPage() {
-  const [vim, setVim] = useSetting("editor.vim");
-  const [text, setText] = useState("");
-  const [editorKey, setEditorKey] = useState(0);
-  const [saved, setSaved] = useState<string | null>(null);
+type Step =
+  | { kind: "loading" }
+  | { kind: "resume"; draft: Draft }
+  | { kind: "setup" }
+  | { kind: "writing"; draft: Draft }
+  | { kind: "reflect"; draft: Draft }
+  | { kind: "done"; result: FinishResult; words: number };
 
-  async function save() {
-    if (!text.trim()) return;
-    const title = text.trim().split("\n")[0]!.replace(/^#+\s*/, "").slice(0, 80);
-    await createPiece({ title, modeId: "journal", body: text });
-    setSaved(title);
-    setText("");
-    setEditorKey((k) => k + 1);
+export function TodayPage() {
+  const [step, setStep] = useState<Step>({ kind: "loading" });
+  const [lastModeId, setLastModeId] = useSetting("session.lastModeId");
+
+  useEffect(() => {
+    getDraft().then((draft) => setStep(draft ? { kind: "resume", draft } : { kind: "setup" }));
+  }, []);
+
+  async function start(setup: SessionSetup) {
+    const now = new Date().toISOString();
+    const draft: Draft = {
+      setup,
+      body: "",
+      startWords: 0,
+      startedAt: now,
+      activeSeconds: 0,
+      updatedAt: now,
+    };
+    await saveDraft(draft);
+    setLastModeId(setup.modeId);
+    setStep({ kind: "writing", draft });
   }
 
-  return (
-    <div className="flex h-full flex-col">
-      <header className="flex items-center gap-3 border-b border-stone-200 px-4 py-2 dark:border-stone-800">
-        <h1 className="font-serif text-lg font-semibold">Today</h1>
-        {saved && <span className="text-sm text-stone-500">Saved “{saved}”</span>}
-        <label className="ml-auto flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={vim} onChange={(e) => setVim(e.target.checked)} />
-          Vim
-        </label>
-        <button
-          type="button"
-          onClick={save}
-          disabled={!text.trim()}
-          className="rounded bg-stone-900 px-3 py-1 text-sm text-white disabled:opacity-40 dark:bg-stone-100 dark:text-stone-900"
-        >
-          Save piece
-        </button>
-      </header>
-      <div className="min-h-0 flex-1">
-        <Editor
-          key={editorKey}
-          vimEnabled={vim}
-          onChange={setText}
-          placeholder="Start writing…"
+  async function discard() {
+    if (!window.confirm("Discard this unfinished session? Its text will be lost.")) return;
+    await clearDraft();
+    setStep({ kind: "setup" });
+  }
+
+  async function save(draft: Draft, title: string, reflection: Reflection) {
+    const result = await finishSession(draft, { title, reflection });
+    setStep({ kind: "done", result, words: countWords(draft.body) });
+  }
+
+  const onFinish = useCallback((draft: Draft) => setStep({ kind: "reflect", draft }), []);
+  const onLeave = useCallback(() => {
+    getDraft().then((draft) => setStep(draft ? { kind: "resume", draft } : { kind: "setup" }));
+  }, []);
+
+  switch (step.kind) {
+    case "loading":
+      return null;
+    case "resume": {
+      const { draft } = step;
+      return (
+        <section className="mx-auto max-w-2xl p-8" aria-label="Unfinished session">
+          <h1 className="mb-2 font-serif text-2xl font-semibold">Resume session?</h1>
+          <p className="mb-1 text-stone-600 dark:text-stone-400">
+            {getMode(draft.setup.modeId)?.name ?? draft.setup.modeId}: “{draft.setup.promptText}”
+          </p>
+          <p className="mb-6 text-sm text-stone-500">
+            {countWords(draft.body)} words so far · last saved{" "}
+            {new Date(draft.updatedAt).toLocaleString()}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="primary" onClick={() => setStep({ kind: "writing", draft })}>
+              Resume
+            </Button>
+            <Button variant="danger" onClick={() => void discard()}>
+              Discard
+            </Button>
+          </div>
+        </section>
+      );
+    }
+    case "setup":
+      return <SessionSetupForm initialModeId={lastModeId} onStart={(s) => void start(s)} />;
+    case "writing":
+      return <WritingSession initial={step.draft} onFinish={onFinish} onLeave={onLeave} />;
+    case "reflect":
+      return (
+        <ReflectionForm
+          draft={step.draft}
+          onSave={(title, reflection) => save(step.draft, title, reflection)}
+          onBack={() => setStep({ kind: "writing", draft: step.draft })}
         />
-      </div>
-    </div>
-  );
+      );
+    case "done":
+      return (
+        <section className="mx-auto max-w-2xl p-8">
+          <h1 className="mb-2 font-serif text-2xl font-semibold">Saved</h1>
+          <p className="mb-6 text-stone-600 dark:text-stone-400">
+            {step.words} words added to your library.
+          </p>
+          <div className="flex gap-2">
+            <Link
+              to={`/library/${step.result.pieceId}`}
+              className="rounded bg-stone-900 px-3 py-1.5 text-sm text-white dark:bg-stone-100 dark:text-stone-900"
+            >
+              Open piece
+            </Link>
+            <Button onClick={() => setStep({ kind: "setup" })}>Write another</Button>
+          </div>
+        </section>
+      );
+  }
 }

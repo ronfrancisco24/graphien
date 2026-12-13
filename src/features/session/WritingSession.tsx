@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Editor, type EditorCommands } from "../../editor/Editor";
+import { getMode } from "../../content/modes";
+import { saveDraft } from "../../data/repos/drafts";
+import type { Draft } from "../../data/types";
+import { countWords } from "../../lib/wordCount";
+import { formatDuration, progress } from "../../lib/sessionClock";
+import { playChime } from "../../lib/chime";
+import { Button } from "../../components/ui";
+import { useSetting } from "../settings/useSetting";
+
+const AUTOSAVE_MS = 1000;
+const TIME_SAVE_MS = 15_000;
+
+export function WritingSession({
+  initial,
+  onFinish,
+  onLeave,
+}: {
+  initial: Draft;
+  /** Called with the final draft (already saved). */
+  onFinish: (draft: Draft) => void;
+  /** Leave without finishing; the draft is kept for later. */
+  onLeave: () => void;
+}) {
+  const { setup } = initial;
+  const mode = getMode(setup.modeId);
+  const [vim] = useSetting("editor.vim");
+  const [displayLines] = useSetting("editor.vimDisplayLines");
+  const [vimrc] = useSetting("editor.vimrc");
+  const [rnu, setRnu] = useSetting("editor.relativeNumbers");
+  const [chime] = useSetting("session.chime");
+
+  const [body, setBody] = useState(initial.body);
+  const [activeSeconds, setActiveSeconds] = useState(initial.activeSeconds);
+  const [paused, setPaused] = useState(false);
+  const [timerHidden, setTimerHidden] = useState(false);
+  const [sidebar, setSidebar] = useState(true);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  const words = countWords(body);
+  const p = progress(setup.constraint, activeSeconds, words);
+  const wasComplete = useRef(p.complete);
+
+  // Latest values for saving from timers and event handlers.
+  const latest = useRef({ body, activeSeconds });
+  useEffect(() => {
+    latest.current = { body, activeSeconds };
+  });
+
+  const persist = useCallback(async () => {
+    const draft: Draft = {
+      ...initial,
+      body: latest.current.body,
+      activeSeconds: latest.current.activeSeconds,
+      updatedAt: new Date().toISOString(),
+    };
+    await saveDraft(draft);
+    return draft;
+  }, [initial]);
+
+  // Timer
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => setActiveSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  // Debounced autosave on every change
+  useEffect(() => {
+    const id = setTimeout(() => void persist(), AUTOSAVE_MS);
+    return () => clearTimeout(id);
+  }, [body, persist]);
+
+  // Save time spent periodically, and when the window is hidden or closed
+  useEffect(() => {
+    const id = setInterval(() => void persist(), TIME_SAVE_MS);
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void persist();
+    };
+    const onUnload = () => void persist();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [persist]);
+
+  // Chime once when the target is first reached
+  useEffect(() => {
+    if (p.complete && !wasComplete.current && chime) playChime();
+    wasComplete.current = p.complete;
+  }, [p.complete, chime]);
+
+  const finish = useCallback(async () => {
+    if (!latest.current.body.trim()) {
+      window.alert("Write something before finishing.");
+      return;
+    }
+    const draft = await persist();
+    onFinish(draft);
+  }, [persist, onFinish]);
+
+  const leave = useCallback(async () => {
+    await persist();
+    onLeave();
+  }, [persist, onLeave]);
+
+  const remainingText =
+    p.remainingSeconds !== null
+      ? p.timeUp
+        ? `+${formatDuration(p.overtimeSeconds)} overtime`
+        : `${formatDuration(p.remainingSeconds)} left`
+      : formatDuration(activeSeconds);
+
+  const commands: EditorCommands = useMemo(
+    () => ({
+      save: async () => {
+        await persist();
+      },
+      finish: () => void finish(),
+      quit: () => void leave(),
+      pause: () => setPaused(true),
+      resume: () => setPaused(false),
+      info: () => {
+        const target = p.wordsRemaining !== null ? ` · ${p.wordsRemaining} to go` : "";
+        return `${words} words${target} · ${remainingText}`;
+      },
+    }),
+    [persist, finish, leave, words, p.wordsRemaining, remainingText],
+  );
+
+  const status = (
+    <>
+      {!timerHidden && (
+        <span data-testid="timer" className={p.timeUp ? "text-amber-700 dark:text-amber-400" : ""}>
+          {paused ? "paused · " : ""}
+          {remainingText}
+        </span>
+      )}
+      {setup.constraint.words && (
+        <span data-testid="word-target">
+          target {setup.constraint.words}
+          {p.wordsMet ? " ✓" : ""}
+        </span>
+      )}
+    </>
+  );
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex items-center gap-2 border-b border-stone-200 px-4 py-2 dark:border-stone-800">
+        <span className="rounded bg-stone-200 px-2 py-0.5 text-xs font-medium dark:bg-stone-800">
+          {mode?.name ?? setup.modeId}
+        </span>
+        <p className="min-w-0 flex-1 truncate font-serif" title={setup.promptText}>
+          {setup.promptText}
+        </p>
+        <Button variant="ghost" onClick={() => setPaused((v) => !v)}>
+          {paused ? "Resume" : "Pause"}
+        </Button>
+        <Button variant="ghost" onClick={() => setTimerHidden((v) => !v)}>
+          {timerHidden ? "Show timer" : "Hide timer"}
+        </Button>
+        <Button variant="ghost" onClick={() => setSidebar((v) => !v)} aria-expanded={sidebar}>
+          Notes
+        </Button>
+        <Button variant="ghost" onClick={() => void leave()} title="Keeps your draft for later">
+          Leave
+        </Button>
+        <Button variant="primary" onClick={() => void finish()}>
+          Finish
+        </Button>
+      </header>
+
+      {p.complete && !bannerDismissed && (
+        <div
+          role="status"
+          className="flex items-center gap-3 bg-amber-100 px-4 py-2 text-sm dark:bg-amber-950"
+        >
+          <span>Target reached. Keep going, or finish when you're ready.</span>
+          <Button variant="ghost" className="ml-auto" onClick={() => setBannerDismissed(true)}>
+            Keep writing
+          </Button>
+          <Button variant="primary" onClick={() => void finish()}>
+            Finish
+          </Button>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1">
+          <Editor
+            initialValue={initial.body}
+            vimEnabled={vim}
+            displayLines={displayLines}
+            vimrc={vimrc}
+            relativeNumbers={rnu}
+            onRelativeNumbersChange={setRnu}
+            placeholder="Start writing…"
+            commands={commands}
+            onChange={setBody}
+            onBlur={() => void persist()}
+            status={status}
+          />
+        </div>
+        {sidebar && (
+          <aside
+            aria-label="Session notes"
+            className="w-64 shrink-0 overflow-auto border-l border-stone-200 p-4 text-sm dark:border-stone-800"
+          >
+            <h2 className="mb-1 font-semibold">Prompt</h2>
+            <p className="mb-4 font-serif">{setup.promptText}</p>
+            {setup.audience && (
+              <>
+                <h2 className="mb-1 font-semibold">Audience</h2>
+                <p className="mb-4">{setup.audience}</p>
+              </>
+            )}
+            {setup.purpose && (
+              <>
+                <h2 className="mb-1 font-semibold">Purpose</h2>
+                <p className="mb-4">{setup.purpose}</p>
+              </>
+            )}
+            {mode?.structureHint && (
+              <>
+                <h2 className="mb-1 font-semibold">Structure</h2>
+                <p className="mb-4 text-stone-600 dark:text-stone-400">{mode.structureHint}</p>
+              </>
+            )}
+            {vim && (
+              <p className="text-xs text-stone-500">
+                :w save · :wq finish · :q leave · :pause · :resume · :wc
+              </p>
+            )}
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}

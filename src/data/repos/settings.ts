@@ -8,6 +8,10 @@ export interface Settings {
   "editor.relativeNumbers": boolean;
   /** User vim mappings (map / nmap / imap / vmap / noremap lines). */
   "editor.vimrc": string;
+  /** Mode chosen for the last session, preselected next time. */
+  "session.lastModeId": string;
+  /** Chime when the time or word target is reached. */
+  "session.chime": boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -15,6 +19,8 @@ export const DEFAULT_SETTINGS: Settings = {
   "editor.vimDisplayLines": true,
   "editor.relativeNumbers": false,
   "editor.vimrc": "",
+  "session.lastModeId": "journal",
+  "session.chime": true,
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

@@ -1,0 +1,215 @@
+import { useState } from "react";
+import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
+import type { ConstraintType, SessionSetup } from "../../data/types";
+import { Button, Field, inputClass } from "../../components/ui";
+
+const MINUTE_PRESETS = [5, 10, 15, 25, 45, 60];
+const WORD_PRESETS = [150, 300, 500, 750, 1000];
+
+export function SessionSetupForm({
+  initialModeId,
+  onStart,
+}: {
+  initialModeId: string;
+  onStart: (setup: SessionSetup) => void;
+}) {
+  const [mode, setMode] = useState<PracticeMode>(() => getMode(initialModeId) ?? MODES[0]!);
+  const [prompt, setPrompt] = useState(() => pickPrompt(mode));
+  const [customPrompt, setCustomPrompt] = useState<string | null>(null);
+  const [audience, setAudience] = useState(prompt.audience ?? "");
+  const [purpose, setPurpose] = useState(prompt.purpose ?? "");
+  const [type, setType] = useState<ConstraintType>("time");
+  const [minutes, setMinutes] = useState(mode.defaultMinutes);
+  const [words, setWords] = useState(mode.defaultWords);
+  const [endWhen, setEndWhen] = useState<"first" | "all">("first");
+
+  function choosePrompt(next: typeof prompt) {
+    setPrompt(next);
+    setCustomPrompt(null);
+    setAudience(next.audience ?? "");
+    setPurpose(next.purpose ?? "");
+  }
+
+  function chooseMode(next: PracticeMode) {
+    setMode(next);
+    setMinutes(next.defaultMinutes);
+    setWords(next.defaultWords);
+    choosePrompt(pickPrompt(next));
+  }
+
+  const promptText = customPrompt ?? prompt.text;
+  const usesTime = type === "time" || type === "both";
+  const usesWords = type === "words" || type === "both";
+
+  function start(e: React.FormEvent) {
+    e.preventDefault();
+    if (!promptText.trim()) return;
+    onStart({
+      kind: "new",
+      modeId: mode.id,
+      promptId: customPrompt === null ? prompt.id : undefined,
+      promptText: promptText.trim(),
+      audience: audience.trim(),
+      purpose: purpose.trim(),
+      constraint: {
+        type,
+        ...(usesTime ? { minutes } : {}),
+        ...(usesWords ? { words } : {}),
+        ...(type === "both" ? { endWhen } : {}),
+      },
+      strict: false,
+    });
+  }
+
+  return (
+    <form onSubmit={start} className="mx-auto max-w-2xl p-8" aria-label="Session setup">
+      <h1 className="mb-6 font-serif text-2xl font-semibold">What will you write today?</h1>
+
+      <fieldset className="mb-6">
+        <legend className="mb-2 text-sm font-medium">Practice mode</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {MODES.map((m) => (
+            <label
+              key={m.id}
+              className={`cursor-pointer rounded border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-500 ${
+                m.id === mode.id
+                  ? "border-amber-500 bg-amber-50 dark:bg-amber-950/40"
+                  : "border-stone-200 hover:bg-stone-100 dark:border-stone-800 dark:hover:bg-stone-900"
+              }`}
+            >
+              <input
+                type="radio"
+                name="mode"
+                value={m.id}
+                checked={m.id === mode.id}
+                onChange={() => chooseMode(m)}
+                className="sr-only"
+              />
+              <div className="font-medium">{m.name}</div>
+              <div className="text-stone-500">{m.description}</div>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <Field label="Prompt" htmlFor="prompt">
+        <div className="flex gap-2">
+          <textarea
+            id="prompt"
+            rows={2}
+            className={inputClass}
+            value={promptText}
+            onChange={(e) => setCustomPrompt(e.target.value)}
+          />
+          <Button onClick={() => choosePrompt(pickPrompt(mode, prompt.id))} title="Another prompt">
+            Reroll
+          </Button>
+        </div>
+        {mode.structureHint && <p className="mt-1 text-sm text-stone-500">{mode.structureHint}</p>}
+      </Field>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Audience" htmlFor="audience">
+          <input
+            id="audience"
+            className={inputClass}
+            value={audience}
+            onChange={(e) => setAudience(e.target.value)}
+            placeholder="Who is this for?"
+          />
+        </Field>
+        <Field label="Purpose" htmlFor="purpose">
+          <input
+            id="purpose"
+            className={inputClass}
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value)}
+            placeholder="What should it do?"
+          />
+        </Field>
+      </div>
+
+      <fieldset className="mb-4">
+        <legend className="mb-2 text-sm font-medium">Limit</legend>
+        <div className="flex flex-wrap gap-4 text-sm">
+          {(
+            [
+              ["time", "Time"],
+              ["words", "Words"],
+              ["both", "Both"],
+              ["open", "Open"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-1.5">
+              <input
+                type="radio"
+                name="constraint"
+                checked={type === value}
+                onChange={() => setType(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="mb-6 flex flex-wrap items-end gap-6">
+        {usesTime && (
+          <Field label="Minutes" htmlFor="minutes">
+            <input
+              id="minutes"
+              type="number"
+              min={1}
+              max={600}
+              list="minute-presets"
+              className={`${inputClass} w-24`}
+              value={minutes}
+              onChange={(e) => setMinutes(Math.max(1, Number(e.target.value) || 1))}
+            />
+            <datalist id="minute-presets">
+              {MINUTE_PRESETS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+          </Field>
+        )}
+        {usesWords && (
+          <Field label="Words" htmlFor="words">
+            <input
+              id="words"
+              type="number"
+              min={1}
+              max={100000}
+              list="word-presets"
+              className={`${inputClass} w-28`}
+              value={words}
+              onChange={(e) => setWords(Math.max(1, Number(e.target.value) || 1))}
+            />
+            <datalist id="word-presets">
+              {WORD_PRESETS.map((w) => (
+                <option key={w} value={w} />
+              ))}
+            </datalist>
+          </Field>
+        )}
+        {type === "both" && (
+          <Field label="Done when" htmlFor="endWhen">
+            <select
+              id="endWhen"
+              className={inputClass}
+              value={endWhen}
+              onChange={(e) => setEndWhen(e.target.value as "first" | "all")}
+            >
+              <option value="first">Either target is reached</option>
+              <option value="all">Both targets are reached</option>
+            </select>
+          </Field>
+        )}
+      </div>
+
+      <Button type="submit" variant="primary" disabled={!promptText.trim()}>
+        Start writing
+      </Button>
+    </form>
+  );
+}

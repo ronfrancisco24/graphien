@@ -1,22 +1,58 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("write with vim, save, and see it in the library", async ({ page }) => {
-  await page.goto("/#/today");
-  await page.getByLabel("Vim").check();
-  await expect(page.getByTestId("vim-mode")).toHaveText("-- NORMAL --");
+async function enableVim(page: Page) {
+  await page.goto("/#/settings");
+  await page.getByLabel("Vim mode").check();
+}
 
-  const editor = page.getByLabel("Writing area");
-  await editor.click();
+async function startSession(page: Page) {
+  await page.getByRole("link", { name: "Today" }).click();
+  await page.getByText("Essay", { exact: true }).click();
+  await page.getByLabel("Words").check();
+  await page.getByLabel("Words", { exact: true }).last().fill("3");
+  await page.getByRole("button", { name: "Start writing" }).click();
+}
+
+test("daily loop: set up, write with vim, :wq, reflect, save, find in library", async ({
+  page,
+}) => {
+  await enableVim(page);
+  await startSession(page);
+
+  const mode = page.getByTestId("vim-mode");
+  await expect(mode).toHaveText("-- NORMAL --");
+  await page.getByLabel("Writing area").click();
   await page.keyboard.press("i");
-  await expect(page.getByTestId("vim-mode")).toHaveText("-- INSERT --");
-  await page.keyboard.type("A morning walk");
+  await expect(mode).toHaveText("-- INSERT --");
+  await page.keyboard.type("A cold morning walk");
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("vim-mode")).toHaveText("-- NORMAL --");
-  // vim motion: jump to start of the line and delete the first word
+  // vim motion: start of line, delete first word
   await page.keyboard.type("0dw");
-  await expect(page.getByTestId("word-count")).toHaveText("2 words");
+  await expect(page.getByTestId("word-count")).toHaveText("3 words");
+  await expect(page.getByText("Target reached")).toBeVisible();
 
-  await page.getByRole("button", { name: "Save piece" }).click();
+  await page.keyboard.type(":wq");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("heading", { name: "Look back" })).toBeVisible();
+  await expect(page.getByLabel("Title")).toHaveValue("cold morning walk");
+  await page.getByLabel("The thesis is stated clearly near the start").check();
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByRole("heading", { name: "Saved" })).toBeVisible();
   await page.getByRole("link", { name: "Library" }).click();
-  await expect(page.getByTestId("piece-list")).toContainText("morning walk");
+  await expect(page.getByTestId("piece-list")).toContainText("cold morning walk");
+});
+
+test("leaving keeps the draft and offers to resume", async ({ page }) => {
+  await page.goto("/#/today");
+  await startSession(page);
+  await page.getByLabel("Writing area").click();
+  await page.keyboard.type("Half a thought");
+  await page.getByRole("button", { name: "Leave" }).click();
+
+  await expect(page.getByRole("heading", { name: "Resume session?" })).toBeVisible();
+  await expect(page.getByText("3 words so far")).toBeVisible();
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(page.getByLabel("Writing area")).toContainText("Half a thought");
 });
