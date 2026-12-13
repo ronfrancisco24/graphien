@@ -16,12 +16,14 @@ interface SessionRow {
   overtime_seconds: number;
   words_written: number;
   reflection_json: string | null;
+  mode_id: string | null;
 }
 
 const toSession = (r: SessionRow): Session => ({
   id: r.id,
   kind: r.kind,
   pieceId: r.piece_id,
+  modeId: r.mode_id,
   constraint: JSON.parse(r.constraint_json) as SessionConstraint,
   strict: r.strict === 1,
   startedAt: r.started_at,
@@ -111,16 +113,14 @@ export async function finishSession(
   return { sessionId, pieceId, revisionId };
 }
 
-/** Finished sessions, newest first. */
+/** Finished sessions with their piece's mode, newest first. */
 export async function listSessions(opts: { since?: string } = {}): Promise<Session[]> {
   const db = await getDb();
-  const rows = opts.since
-    ? await db.select<SessionRow>(
-        `SELECT * FROM sessions WHERE ended_at IS NOT NULL AND ended_at >= $1 ORDER BY ended_at DESC`,
-        [opts.since],
-      )
-    : await db.select<SessionRow>(
-        `SELECT * FROM sessions WHERE ended_at IS NOT NULL ORDER BY ended_at DESC`,
-      );
+  const rows = await db.select<SessionRow>(
+    `SELECT s.*, p.mode_id FROM sessions s LEFT JOIN pieces p ON p.id = s.piece_id
+     WHERE s.ended_at IS NOT NULL ${opts.since ? "AND s.ended_at >= $1" : ""}
+     ORDER BY s.ended_at DESC`,
+    opts.since ? [opts.since] : [],
+  );
   return rows.map(toSession);
 }

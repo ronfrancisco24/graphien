@@ -20,6 +20,7 @@ interface PieceRow {
   deleted_at: string | null;
   tags: string | null;
   word_count: number | null;
+  revision_count: number;
 }
 
 interface RevisionRow {
@@ -45,6 +46,7 @@ const toPiece = (r: PieceRow): Piece => ({
   tags: r.tags ? r.tags.split("\u001f").sort() : [],
   currentRevisionId: r.current_revision_id,
   wordCount: r.word_count ?? 0,
+  revisionCount: r.revision_count,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   deletedAt: r.deleted_at,
@@ -64,6 +66,7 @@ const toRevision = (r: RevisionRow): Revision => ({
 /** Pieces with their tags (unit-separator joined) and current word count. */
 const PIECE_SELECT = `
   SELECT p.*, r.word_count AS word_count,
+    (SELECT COUNT(*) FROM revisions rc WHERE rc.piece_id = p.id) AS revision_count,
     (SELECT group_concat(tag, char(31)) FROM piece_tags t WHERE t.piece_id = p.id) AS tags
   FROM pieces p LEFT JOIN revisions r ON r.id = p.current_revision_id`;
 

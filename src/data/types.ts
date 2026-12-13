@@ -13,6 +13,7 @@ export interface Piece {
   currentRevisionId: string | null;
   /** Word count of the current revision. */
   wordCount: number;
+  revisionCount: number;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -76,6 +77,8 @@ export interface Session {
   id: string;
   kind: "new" | "revise";
   pieceId: string | null;
+  /** The piece's mode (null if the piece was deleted). */
+  modeId: string | null;
   constraint: SessionConstraint;
   strict: boolean;
   startedAt: string;

@@ -156,6 +156,9 @@ export function PiecePage() {
             >
               Edit
             </Link>
+            <Button onClick={() => navigate("/today", { state: { revisePieceId: piece.id } })}>
+              Revise (timed)
+            </Button>
             <Button
               onClick={() =>
                 void saveTextFile(

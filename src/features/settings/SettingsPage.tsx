@@ -4,6 +4,7 @@ import { useSetting } from "./useSetting";
 import { DataSection } from "./DataSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { DesktopSection } from "./DesktopSection";
+import { ModesSection } from "./ModesSection";
 import { isTauri } from "../../platform";
 
 function Toggle({
@@ -116,6 +117,9 @@ export function SettingsPage() {
           <DesktopSection />
         </Section>
       )}
+      <Section title="Practice modes">
+        <ModesSection />
+      </Section>
       <Section title="Data">
         <DataSection />
       </Section>

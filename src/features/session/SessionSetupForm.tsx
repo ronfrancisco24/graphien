@@ -10,9 +10,12 @@ const WORD_PRESETS = [150, 300, 500, 750, 1000];
 
 export function SessionSetupForm({
   initialModeId,
+  suggested = false,
   onStart,
 }: {
   initialModeId: string;
+  /** initialModeId is today's suggestion for variety. */
+  suggested?: boolean;
   onStart: (setup: SessionSetup) => void;
 }) {
   const [mode, setMode] = useState<PracticeMode>(() => getMode(initialModeId) ?? MODES[0]!);
@@ -102,7 +105,14 @@ export function SessionSetupForm({
                 onChange={() => chooseMode(m)}
                 className="sr-only"
               />
-              <div className="font-medium">{m.name}</div>
+              <div className="flex items-center gap-2">
+                <span className="font-medium">{m.name}</span>
+                {suggested && m.id === initialModeId && (
+                  <span className="rounded bg-amber-200 px-1.5 py-0.5 text-xs text-amber-900 dark:bg-amber-800 dark:text-amber-100">
+                    suggested
+                  </span>
+                )}
+              </div>
               <div className="text-stone-500">{m.description}</div>
             </label>
           ))}

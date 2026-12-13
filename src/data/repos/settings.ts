@@ -31,6 +31,8 @@ export interface Settings {
   "app.showShortcut": string;
   /** Global shortcut that opens a new session. "" = none. */
   "app.sessionShortcut": string;
+  /** Modes left out of daily suggestions. */
+  "modes.excluded": string[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "app.closeToTray": true,
   "app.showShortcut": "Ctrl+Alt+G",
   "app.sessionShortcut": "",
+  "modes.excluded": [],
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

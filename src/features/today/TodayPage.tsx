@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { clearDraft, getDraft, saveDraft } from "../../data/repos/drafts";
 import { finishSession, type FinishResult } from "../../data/repos/sessions";
 import type { Draft, Reflection, SessionSetup } from "../../data/types";
-import { getMode } from "../../content/modes";
+import { getMode, MODES } from "../../content/modes";
+import { getPiece, getRevision, listPieces } from "../../data/repos/pieces";
+import { listSessions } from "../../data/repos/sessions";
+import { getSetting } from "../../data/repos/settings";
+import type { Piece } from "../../data/types";
+import { pickPieceToRevise, shouldSuggestRevise, suggestMode } from "../../lib/scheduler";
+import { seededRandom } from "../../lib/random";
+import { localDateKey } from "../../lib/dates";
 import { countWords } from "../../lib/wordCount";
 import { Button } from "../../components/ui";
 import { SessionSetupForm } from "../session/SessionSetupForm";
@@ -15,18 +22,91 @@ import { StreakSummary } from "../goals/StreakSummary";
 type Step =
   | { kind: "loading" }
   | { kind: "resume"; draft: Draft }
-  | { kind: "setup" }
+  | { kind: "setup"; suggestedModeId: string; revise?: Piece }
   | { kind: "writing"; draft: Draft }
   | { kind: "reflect"; draft: Draft }
-  | { kind: "done"; result: FinishResult; words: number };
+  | { kind: "done"; result: FinishResult; words: number; revised: boolean };
+
+/** Today's suggested mode and, if one is due, a piece to revise. */
+async function loadSuggestions(): Promise<{ suggestedModeId: string; revise?: Piece }> {
+  const [sessions, pieces, excluded] = await Promise.all([
+    listSessions(),
+    listPieces(),
+    getSetting("modes.excluded"),
+  ]);
+  const history = sessions.flatMap((s) =>
+    s.modeId && s.endedAt ? [{ modeId: s.modeId, kind: s.kind, endedAt: s.endedAt }] : [],
+  );
+  const modeIds = MODES.map((m) => m.id).filter((id) => id !== "rewrite" || pieces.length > 0);
+  const suggestedModeId = suggestMode(modeIds, history, {
+    excluded,
+    random: seededRandom(localDateKey(new Date())),
+  });
+  const revise = shouldSuggestRevise(history) ? pickPieceToRevise(pieces) : undefined;
+  return { suggestedModeId, revise };
+}
+
+/** A timed session improving an existing piece. */
+async function reviseDraft(pieceId: string): Promise<Draft | null> {
+  const piece = await getPiece(pieceId);
+  const rev = piece?.currentRevisionId ? await getRevision(piece.currentRevisionId) : null;
+  if (!piece || !rev) return null;
+  const now = new Date().toISOString();
+  return {
+    setup: {
+      kind: "revise",
+      modeId: piece.modeId,
+      pieceId: piece.id,
+      promptText: `Revise “${piece.title}”`,
+      audience: piece.audience ?? "",
+      purpose: piece.purpose ?? "",
+      constraint: { type: "time", minutes: 20 },
+      strict: false,
+    },
+    body: rev.body,
+    startWords: countWords(rev.body),
+    startedAt: now,
+    activeSeconds: 0,
+    updatedAt: now,
+  };
+}
 
 export function TodayPage() {
   const [step, setStep] = useState<Step>({ kind: "loading" });
-  const [lastModeId, setLastModeId] = useSetting("session.lastModeId");
+  const [, setLastModeId] = useSetting("session.lastModeId");
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Read once: clearing the navigation state below must not restart the screen.
+  const [revisePieceId] = useState(
+    () => (location.state as { revisePieceId?: string } | null)?.revisePieceId,
+  );
+
+  const showSetup = useCallback(async () => {
+    setStep({ kind: "setup", ...(await loadSuggestions()) });
+  }, []);
 
   useEffect(() => {
-    getDraft().then((draft) => setStep(draft ? { kind: "resume", draft } : { kind: "setup" }));
-  }, []);
+    (async () => {
+      const draft = await getDraft();
+      if (draft) return setStep({ kind: "resume", draft });
+      if (revisePieceId) {
+        navigate(".", { replace: true, state: null });
+        const d = await reviseDraft(revisePieceId);
+        if (d) {
+          await saveDraft(d);
+          return setStep({ kind: "writing", draft: d });
+        }
+      }
+      await showSetup();
+    })();
+  }, [revisePieceId, navigate, showSetup]);
+
+  async function startRevise(pieceId: string) {
+    const d = await reviseDraft(pieceId);
+    if (!d) return;
+    await saveDraft(d);
+    setStep({ kind: "writing", draft: d });
+  }
 
   async function start(setup: SessionSetup) {
     const now = new Date().toISOString();
@@ -46,18 +126,23 @@ export function TodayPage() {
   async function discard() {
     if (!window.confirm("Discard this unfinished session? Its text will be lost.")) return;
     await clearDraft();
-    setStep({ kind: "setup" });
+    await showSetup();
   }
 
   async function save(draft: Draft, title: string, reflection: Reflection) {
     const result = await finishSession(draft, { title, reflection });
-    setStep({ kind: "done", result, words: countWords(draft.body) });
+    setStep({
+      kind: "done",
+      result,
+      words: Math.max(0, countWords(draft.body) - draft.startWords),
+      revised: draft.setup.kind === "revise",
+    });
   }
 
   const onFinish = useCallback((draft: Draft) => setStep({ kind: "reflect", draft }), []);
   const onLeave = useCallback(() => {
-    getDraft().then((draft) => setStep(draft ? { kind: "resume", draft } : { kind: "setup" }));
-  }, []);
+    getDraft().then((draft) => (draft ? setStep({ kind: "resume", draft }) : void showSetup()));
+  }, [showSetup]);
 
   switch (step.kind) {
     case "loading":
@@ -89,7 +174,29 @@ export function TodayPage() {
       return (
         <>
           <StreakSummary />
-          <SessionSetupForm initialModeId={lastModeId} onStart={(s) => void start(s)} />
+          {step.revise && (
+            <div
+              className="mx-auto mt-6 flex max-w-2xl items-center gap-3 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950/40"
+              data-testid="revise-suggestion"
+            >
+              <span>
+                Time to revise. Give “{step.revise.title}” another pass: revision is where writing
+                gets good.
+              </span>
+              <Button
+                className="ml-auto shrink-0"
+                onClick={() => void startRevise(step.revise!.id)}
+              >
+                Revise it
+              </Button>
+            </div>
+          )}
+          <SessionSetupForm
+            key={step.suggestedModeId}
+            initialModeId={step.suggestedModeId}
+            suggested
+            onStart={(s) => void start(s)}
+          />
         </>
       );
     case "writing":
@@ -105,9 +212,13 @@ export function TodayPage() {
     case "done":
       return (
         <section className="mx-auto max-w-2xl p-8">
-          <h1 className="mb-2 font-serif text-2xl font-semibold">Saved</h1>
+          <h1 className="mb-2 font-serif text-2xl font-semibold">
+            {step.revised ? "Revision saved" : "Saved"}
+          </h1>
           <p className="mb-6 text-stone-600 dark:text-stone-400">
-            {step.words} words added to your library.
+            {step.revised
+              ? `${step.words} words added in this revision.`
+              : `${step.words} words added to your library.`}
           </p>
           <div className="flex gap-2">
             <Link
@@ -116,7 +227,7 @@ export function TodayPage() {
             >
               Open piece
             </Link>
-            <Button onClick={() => setStep({ kind: "setup" })}>Write another</Button>
+            <Button onClick={() => void showSetup()}>Write another</Button>
           </div>
         </section>
       );

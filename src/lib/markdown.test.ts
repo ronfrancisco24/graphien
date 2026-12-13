@@ -14,6 +14,7 @@ const piece: Piece = {
   tags: ["ideas", "draft"],
   currentRevisionId: "r1",
   wordCount: 3,
+  revisionCount: 1,
   createdAt: "2026-12-14T09:00:00.000Z",
   updatedAt: "2026-12-14T10:00:00.000Z",
   deletedAt: null,

@@ -35,3 +35,26 @@ test("edit a piece: new revision, old one kept, unsaved edits restorable", async
   await page.getByRole("button", { name: "Restore edits" }).click();
   await expect(page.getByLabel("Writing area")).toContainText("improved again");
 });
+
+test("a timed Revise session saves a new revision", async ({ page }) => {
+  await page.goto("/#/today");
+  await writePiece(page, "Rough start");
+  await page.getByRole("link", { name: "Library" }).click();
+  await page.getByTestId("piece-list").getByText("Rough start").click();
+  await page.getByRole("button", { name: "Revise (timed)" }).click();
+
+  await expect(page.getByText("Revise “Rough start”").first()).toBeVisible();
+  await expect(page.getByLabel("Writing area")).toContainText("Rough start");
+  await page.getByLabel("Writing area").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" made better");
+  await page.getByRole("button", { name: "Finish" }).first().click();
+  await expect(page.getByLabel("Title")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Revision saved" })).toBeVisible();
+  await expect(page.getByText("2 words added in this revision.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Open piece" }).click();
+  await expect(page.getByTestId("piece-body")).toHaveText("Rough start made better");
+  await expect(page.getByLabel("Revision")).toBeVisible();
+});

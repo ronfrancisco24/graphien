@@ -62,6 +62,7 @@ describe("finishSession", () => {
     const [session] = await listSessions();
     expect(session).toMatchObject({
       pieceId: r.pieceId,
+      modeId: "essay",
       wordsWritten: 9,
       overtimeSeconds: 60,
       reflection: { metPurpose: 4 },
