@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import Database from "@tauri-apps/plugin-sql";
 import type { Db } from "../db";
 
@@ -10,5 +11,10 @@ export async function openTauriDb(): Promise<Db> {
       return { rowsAffected: r.rowsAffected };
     },
     select: (sql, params = []) => conn.select(sql, params),
+    // Rust command: the plugin pool can't hold a transaction across calls (src-tauri/src/db.rs).
+    batch: (statements) =>
+      invoke("db_batch", {
+        statements: statements.map((s) => ({ sql: s.sql, params: s.params ?? [] })),
+      }),
   };
 }

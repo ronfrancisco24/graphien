@@ -31,3 +31,20 @@ describe("pieces repo", () => {
     expect(hits.map((p) => p.title)).toEqual(["Rain"]);
   });
 });
+
+describe("db.batch", () => {
+  it("writes nothing when a statement fails", async () => {
+    const db = await openMemoryDb();
+    setDb(db);
+    await expect(
+      db.batch([
+        {
+          sql: `INSERT INTO pieces (id, title, mode_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5)`,
+          params: ["p1", "Title", "essay", "2026-01-01", "2026-01-01"],
+        },
+        { sql: `INSERT INTO pieces (id) VALUES ($1)`, params: ["p2"] }, // NOT NULL violation
+      ]),
+    ).rejects.toThrow();
+    expect(await listPieces()).toHaveLength(0);
+  });
+});

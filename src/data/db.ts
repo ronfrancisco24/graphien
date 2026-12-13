@@ -10,9 +10,16 @@ export interface ExecResult {
   rowsAffected: number;
 }
 
+export interface Statement {
+  sql: string;
+  params?: SqlValue[];
+}
+
 export interface Db {
   execute(sql: string, params?: SqlValue[]): Promise<ExecResult>;
   select<T>(sql: string, params?: SqlValue[]): Promise<T[]>;
+  /** Runs all statements in one transaction: all are written or none. */
+  batch(statements: Statement[]): Promise<void>;
 }
 
 let current: Promise<Db> | null = null;

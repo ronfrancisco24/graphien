@@ -17,6 +17,16 @@ export async function openMemoryDb(): Promise<Db> {
       db.exec({ sql, bind: params });
       return { rowsAffected: db.changes() };
     },
+    async batch(statements) {
+      db.exec("BEGIN");
+      try {
+        for (const s of statements) db.exec({ sql: s.sql, bind: s.params ?? [] });
+        db.exec("COMMIT");
+      } catch (err) {
+        db.exec("ROLLBACK");
+        throw err;
+      }
+    },
     async select<T>(sql: string, params: unknown[] = []) {
       return db.exec({
         sql,

@@ -63,45 +63,39 @@ export interface NewPiece {
   purpose?: string;
 }
 
-/**
- * Creates a piece and its first revision.
- * TODO(phase 1): make this atomic. tauri-plugin-sql uses a connection pool, so
- * BEGIN/COMMIT across separate calls is unreliable; add a Rust command that runs
- * a list of statements in one transaction.
- */
+/** Creates a piece and its first revision in one transaction. */
 export async function createPiece(input: NewPiece): Promise<Piece> {
   const db = await getDb();
   const now = new Date().toISOString();
   const pieceId = crypto.randomUUID();
   const revisionId = crypto.randomUUID();
 
-  await db.execute(
-    `INSERT INTO pieces (id, title, mode_id, prompt_text, audience, purpose, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [
-      pieceId,
-      input.title,
-      input.modeId,
-      input.promptText ?? null,
-      input.audience ?? null,
-      input.purpose ?? null,
-      now,
-      now,
-    ],
-  );
-  await db.execute(
-    `INSERT INTO revisions (id, piece_id, number, body, word_count, created_at)
-     VALUES ($1, $2, 1, $3, $4, $5)`,
-    [revisionId, pieceId, input.body, countWords(input.body), now],
-  );
-  await db.execute(`UPDATE pieces SET current_revision_id = $1 WHERE id = $2`, [
-    revisionId,
-    pieceId,
-  ]);
-  await db.execute(`INSERT INTO pieces_fts (piece_id, title, body) VALUES ($1, $2, $3)`, [
-    pieceId,
-    input.title,
-    input.body,
+  await db.batch([
+    {
+      sql: `INSERT INTO pieces (id, title, mode_id, prompt_text, audience, purpose,
+              current_revision_id, created_at, updated_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      params: [
+        pieceId,
+        input.title,
+        input.modeId,
+        input.promptText ?? null,
+        input.audience ?? null,
+        input.purpose ?? null,
+        revisionId,
+        now,
+        now,
+      ],
+    },
+    {
+      sql: `INSERT INTO revisions (id, piece_id, number, body, word_count, created_at)
+            VALUES ($1, $2, 1, $3, $4, $5)`,
+      params: [revisionId, pieceId, input.body, countWords(input.body), now],
+    },
+    {
+      sql: `INSERT INTO pieces_fts (piece_id, title, body) VALUES ($1, $2, $3)`,
+      params: [pieceId, input.title, input.body],
+    },
   ]);
 
   const piece = await getPiece(pieceId);

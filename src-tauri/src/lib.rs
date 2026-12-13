@@ -1,3 +1,5 @@
+mod db;
+
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 /// Database file, relative to the OS app-config folder chosen by tauri-plugin-sql.
@@ -21,6 +23,7 @@ pub fn run() {
                 .add_migrations(DB_URL, migrations())
                 .build(),
         )
+        .invoke_handler(tauri::generate_handler![db::db_batch])
         .run(tauri::generate_context!())
         .expect("error while running Graphien");
 }
