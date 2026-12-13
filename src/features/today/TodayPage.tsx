@@ -6,6 +6,7 @@ import type { Draft, Reflection, SessionSetup } from "../../data/types";
 import { getMode, MODES } from "../../content/modes";
 import { getPiece, getRevision, listPieces } from "../../data/repos/pieces";
 import { listSessions } from "../../data/repos/sessions";
+import { getProject } from "../../data/repos/projects";
 import { getSetting } from "../../data/repos/settings";
 import type { Piece } from "../../data/types";
 import { pickPieceToRevise, shouldSuggestRevise, suggestMode } from "../../lib/scheduler";
@@ -22,7 +23,7 @@ import { StreakSummary } from "../goals/StreakSummary";
 type Step =
   | { kind: "loading" }
   | { kind: "resume"; draft: Draft }
-  | { kind: "setup"; suggestedModeId: string; revise?: Piece }
+  | { kind: "setup"; suggestedModeId: string; revise?: Piece; projectId?: string }
   | { kind: "writing"; draft: Draft }
   | { kind: "reflect"; draft: Draft }
   | { kind: "done"; result: FinishResult; words: number; revised: boolean };
@@ -77,8 +78,8 @@ export function TodayPage() {
   const location = useLocation();
   const navigate = useNavigate();
   // Read once: clearing the navigation state below must not restart the screen.
-  const [revisePieceId] = useState(
-    () => (location.state as { revisePieceId?: string } | null)?.revisePieceId,
+  const [{ revisePieceId, projectId }] = useState(
+    () => (location.state as { revisePieceId?: string; projectId?: string } | null) ?? {},
   );
 
   const showSetup = useCallback(async () => {
@@ -97,9 +98,19 @@ export function TodayPage() {
           return setStep({ kind: "writing", draft: d });
         }
       }
+      if (projectId) {
+        navigate(".", { replace: true, state: null });
+        const project = await getProject(projectId);
+        return setStep({
+          kind: "setup",
+          ...(await loadSuggestions()),
+          suggestedModeId: project?.modeId ?? "chapter",
+          projectId,
+        });
+      }
       await showSetup();
     })();
-  }, [revisePieceId, navigate, showSetup]);
+  }, [revisePieceId, projectId, navigate, showSetup]);
 
   async function startRevise(pieceId: string) {
     const d = await reviseDraft(pieceId);
@@ -194,7 +205,8 @@ export function TodayPage() {
           <SessionSetupForm
             key={step.suggestedModeId}
             initialModeId={step.suggestedModeId}
-            suggested
+            initialProjectId={step.projectId}
+            suggested={!step.projectId}
             onStart={(s) => void start(s)}
           />
         </>

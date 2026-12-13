@@ -9,7 +9,9 @@ import { playChime } from "../../lib/chime";
 import { Button } from "../../components/ui";
 import { useSetting } from "../settings/useSetting";
 import { registerFlush } from "../../platform/flush";
-import { getPiece, getRevision } from "../../data/repos/pieces";
+import { getPiece, getRevision, listPieces } from "../../data/repos/pieces";
+import { getProject, orderPieces } from "../../data/repos/projects";
+import { lastParagraphs } from "../../lib/text";
 
 const AUTOSAVE_MS = 1000;
 const TIME_SAVE_MS = 15_000;
@@ -40,6 +42,33 @@ export function WritingSession({
   const [sidebar, setSidebar] = useState(true);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [source, setSource] = useState<{ title: string; body: string } | null>(null);
+  const [previous, setPrevious] = useState<{
+    project: string;
+    title: string;
+    ending: string;
+  } | null>(null);
+
+  // Continuity: the end of the project's latest piece.
+  useEffect(() => {
+    if (!setup.projectId || setup.kind !== "new") return;
+    let cancelled = false;
+    (async () => {
+      const project = await getProject(setup.projectId!);
+      if (!project) return;
+      const last = orderPieces(project, await listPieces({ projectId: project.id })).at(-1);
+      const rev = last?.currentRevisionId ? await getRevision(last.currentRevisionId) : null;
+      if (!cancelled && last && rev) {
+        setPrevious({
+          project: project.title,
+          title: last.title,
+          ending: lastParagraphs(rev.body),
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setup.projectId, setup.kind]);
 
   // Rewrite challenge: show the original alongside.
   useEffect(() => {
@@ -249,6 +278,19 @@ export function WritingSession({
               <>
                 <h2 className="mb-1 font-semibold">Structure</h2>
                 <p className="mb-4 text-stone-600 dark:text-stone-400">{mode.structureHint}</p>
+              </>
+            )}
+            {previous && (
+              <>
+                <h2 className="mb-1 font-semibold">
+                  Previously in {previous.project}: {previous.title}
+                </h2>
+                <p
+                  className="mb-4 font-serif whitespace-pre-wrap text-stone-600 dark:text-stone-400"
+                  data-testid="previous-ending"
+                >
+                  {previous.ending}
+                </p>
               </>
             )}
             {source && (

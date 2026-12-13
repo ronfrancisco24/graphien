@@ -78,6 +78,7 @@ export interface NewPiece {
   audience?: string;
   purpose?: string;
   sessionId?: string;
+  projectId?: string;
 }
 
 // ---------- statement builders (combine them in one db.batch) ----------
@@ -90,8 +91,8 @@ export function newPieceStatements(
   return [
     {
       sql: `INSERT INTO pieces (id, title, mode_id, prompt_text, audience, purpose,
-              current_revision_id, created_at, updated_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+              current_revision_id, created_at, updated_at, project_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       params: [
         ids.pieceId,
         input.title,
@@ -102,6 +103,7 @@ export function newPieceStatements(
         ids.revisionId,
         now,
         now,
+        input.projectId ?? null,
       ],
     },
     {
@@ -120,6 +122,14 @@ export function newPieceStatements(
       sql: `INSERT INTO pieces_fts (piece_id, title, body) VALUES ($1, $2, $3)`,
       params: [ids.pieceId, input.title, input.body],
     },
+    ...(input.projectId
+      ? [
+          {
+            sql: `UPDATE projects SET piece_order = json_insert(piece_order, '$[#]', $1) WHERE id = $2`,
+            params: [ids.pieceId, input.projectId],
+          },
+        ]
+      : []),
   ];
 }
 
@@ -266,6 +276,12 @@ function deleteStatements(where: string, params: string[]): Statement[] {
   return [
     { sql: `DELETE FROM pieces_fts WHERE piece_id IN (${ids})`, params },
     { sql: `UPDATE sessions SET piece_id = NULL WHERE piece_id IN (${ids})`, params },
+    {
+      sql: `UPDATE projects SET piece_order = (
+              SELECT json_group_array(value) FROM json_each(projects.piece_order)
+              WHERE value NOT IN (${ids}))`,
+      params,
+    },
     // revisions, tags and feedback cascade
     { sql: `DELETE FROM pieces WHERE ${where}`, params },
   ];
@@ -287,6 +303,7 @@ export async function getPiece(id: string): Promise<Piece | null> {
 
 export interface PieceFilter {
   modeId?: string;
+  projectId?: string;
   tag?: string;
   favorite?: boolean;
   /** Full-text query. */
@@ -304,6 +321,7 @@ export async function listPieces(filter: PieceFilter = {}): Promise<Piece[]> {
     return `$${params.length}`;
   };
   if (filter.modeId) where.push(`p.mode_id = ${param(filter.modeId)}`);
+  if (filter.projectId) where.push(`p.project_id = ${param(filter.projectId)}`);
   if (filter.favorite) where.push(`p.favorite = 1`);
   if (filter.tag) {
     where.push(

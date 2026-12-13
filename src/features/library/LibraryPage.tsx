@@ -72,6 +72,9 @@ export function LibraryPage() {
         >
           {trashed ? "Back to library" : "Trash"}
         </button>
+        <Link to="/projects" className="text-sm text-stone-500 hover:underline">
+          Projects
+        </Link>
       </div>
 
       {!trashed && (

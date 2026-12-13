@@ -13,6 +13,7 @@ import { getMode } from "../../content/modes";
 import { Button, inputClass } from "../../components/ui";
 import { pieceFileName, pieceToMarkdown } from "../../lib/markdown";
 import { RevisionCompare } from "./RevisionCompare";
+import { assignPieceToProject, listProjects, type Project } from "../../data/repos/projects";
 import { saveTextFile } from "../../platform/files";
 
 export function PiecePage() {
@@ -23,6 +24,17 @@ export function PiecePage() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
   const [comparing, setComparing] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listProjects({ includeDone: true }).then((p) => {
+      if (!cancelled) setProjects(p);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [version, setVersion] = useState(0);
   const reload = () => setVersion((v) => v + 1);
@@ -117,6 +129,26 @@ export function PiecePage() {
         <dd>{piece.wordCount}</dd>
       </dl>
 
+      {projects.length > 0 && (
+        <label className="mb-3 flex items-center gap-2 text-sm">
+          <span className="text-stone-600 dark:text-stone-400">Project</span>
+          <select
+            className={`${inputClass} max-w-sm`}
+            value={piece.projectId ?? ""}
+            onChange={async (e) => {
+              await assignPieceToProject(piece.id, e.target.value || null);
+              reload();
+            }}
+          >
+            <option value="">None</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="mb-6 flex items-center gap-2 text-sm">
         <span className="text-stone-600 dark:text-stone-400">Tags</span>
         <input

@@ -48,6 +48,8 @@ export interface SessionSetup {
   pieceId?: string;
   /** Rewrite challenge: the piece being rewritten (shown alongside). */
   sourcePieceId?: string;
+  /** New piece goes into this project (e.g. the next chapter of a book). */
+  projectId?: string;
   promptId?: string;
   promptText: string;
   audience: string;

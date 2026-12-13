@@ -97,6 +97,7 @@ export async function finishSession(
           audience: setup.audience,
           purpose: setup.purpose,
           sessionId,
+          projectId: setup.projectId,
         },
         { pieceId, revisionId },
         now,

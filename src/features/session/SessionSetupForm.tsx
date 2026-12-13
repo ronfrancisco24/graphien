@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { listPieces } from "../../data/repos/pieces";
+import { listProjects, type Project } from "../../data/repos/projects";
 import type { Piece } from "../../data/types";
 import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
 import type { ConstraintType, SessionSetup } from "../../data/types";
@@ -10,10 +11,13 @@ const WORD_PRESETS = [150, 300, 500, 750, 1000];
 
 export function SessionSetupForm({
   initialModeId,
+  initialProjectId = "",
   suggested = false,
   onStart,
 }: {
   initialModeId: string;
+  /** Preselects a project (e.g. "Write the next piece" from a project). */
+  initialProjectId?: string;
   /** initialModeId is today's suggestion for variety. */
   suggested?: boolean;
   onStart: (setup: SessionSetup) => void;
@@ -28,6 +32,18 @@ export function SessionSetupForm({
   const [words, setWords] = useState(mode.defaultWords);
   const [endWhen, setEndWhen] = useState<"first" | "all">("first");
   const [sourcePieceId, setSourcePieceId] = useState("");
+  const [projectId, setProjectId] = useState(initialProjectId);
+  const [projects, setProjects] = useState<Project[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    listProjects().then((list) => {
+      if (!cancelled) setProjects(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [pieces, setPieces] = useState<Piece[]>([]);
   const isRewrite = mode.id === "rewrite";
 
@@ -78,6 +94,7 @@ export function SessionSetupForm({
       },
       strict: false,
       ...(isRewrite ? { sourcePieceId } : {}),
+      ...(projectId ? { projectId } : {}),
     });
   }
 
@@ -191,6 +208,24 @@ export function SessionSetupForm({
           />
         </Field>
       </div>
+
+      {projects.length > 0 && (
+        <Field label="Project" htmlFor="project">
+          <select
+            id="project"
+            className={inputClass}
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
+          >
+            <option value="">None</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <fieldset className="mb-4">
         <legend className="mb-2 text-sm font-medium">Limit</legend>
