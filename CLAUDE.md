@@ -10,7 +10,7 @@ The product is built around twelve writing-improvement principles (read regularl
 
 ## Status
 
-Phase 0 (scaffold) done: the desktop shell, SQLite schema, repo layer, vim-capable editor and app navigation build and pass tests. Next is Phase 1 (`docs/roadmap.md`). The plan lives in `docs/`:
+Phases 0 and 1 are done: the daily session loop, library with revisions, vim editor, streaks, backup/export, themes, and the desktop tray/hotkeys/backups. Next is Phase 2 (`docs/roadmap.md`). The plan lives in `docs/`:
 
 | Doc | Purpose |
 |---|---|
@@ -52,7 +52,9 @@ Update this section if the scripts change.
 
 - **Two database adapters, one schema.** `src/data/adapters/tauri.ts` (real SQLite file, desktop) and `src/data/adapters/wasm.ts` (in-memory official SQLite WASM with FTS5, for `npm run dev`, unit tests and e2e). Both run the SQL in `src-tauri/migrations/`. New migrations must be registered in both `src-tauri/src/lib.rs` and `src/data/migrations.ts`.
 - **Local-first.** All data goes through the repository layer in `src/data/`. Components never run SQL directly.
-- **Never lose writing.** The editor autosaves (debounced, ~1s) and on blur/unload. Any change touching saving, revisions or migrations needs a test.
+- **Never lose writing.** The editor autosaves (debounced, ~1s) and on blur/unload, and screens with unsaved work call `registerFlush` (`src/platform/flush.ts`) so they save before the app hides to the tray or quits. Any change touching saving, revisions or migrations needs a test.
+- **Multi-statement writes use `db.batch`** (one transaction; a Rust command on desktop because the plugin's pool can't hold a transaction). Repos expose statement builders so callers can combine writes.
+- **Settings** go through `useSetting` (shared across components) and are typed in `src/data/repos/settings.ts`.
 - **Revisions are append-only.** Editing a finished piece creates a new `Revision`; old revisions are never mutated or silently deleted.
 - **Content is data.** Prompts, practice modes, vocabulary lists and reading suggestions live in `src/content/` as typed data files, not hard-coded in components.
 - **Schema changes** are new numbered SQL files in `src-tauri/migrations/`; never edit an applied migration. Log them in `docs/data-model.md`.

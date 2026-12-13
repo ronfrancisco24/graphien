@@ -29,7 +29,7 @@ Provided by Tauri plugins:
 | Close to tray instead of quitting (configurable) | window events | MVP |
 | Daily reminder notification at a chosen time | `tauri-plugin-notification` + a scheduler in Rust | v1 |
 | Launch at login | `tauri-plugin-autostart` | v1 |
-| Single instance (a second launch focuses the existing window) | `tauri-plugin-single-instance` | MVP |
+| Single instance (a second launch focuses the existing window) | `tauri-plugin-single-instance` | MVP (done) |
 | Export/backup to a chosen folder | `tauri-plugin-dialog` + `tauri-plugin-fs` | MVP |
 | Auto-update | `tauri-plugin-updater` | later |
 
@@ -105,14 +105,14 @@ graphien/
 - Closing the window mid-session flushes the draft before hiding to tray or quitting.
 - Finishing a session creates the `Piece` and its first `Revision` in one SQL transaction.
 - Editing an existing piece writes a new `Revision` when the edit closes, or on `:w` / "Save revision".
-- SQLite runs in WAL mode. An automatic rolling backup copies the DB to `backups/` next to the database daily, keeping the last 7.
+- SQLite runs in WAL mode. On startup the app snapshots the DB once a day with `VACUUM INTO` to `backups/graphien-<date>.db` next to the database, keeping the last 7 (`src-tauri/src/desktop.rs`).
 - Data location: the OS app-config directory chosen by `tauri-plugin-sql`, e.g. `~/.config/com.graphien.app/graphien.db` on Linux. Settings shows the path and an "Open folder" button.
 
 ## Privacy
 
 - No analytics, no network calls by default.
 - Network calls happen only for features the user turned on (dictionary lookup, AI feedback, update checks). Each shows what is sent.
-- The API key is stored in the OS keychain (via `tauri-plugin-stronghold` or keyring) and is never exported in backups.
+- The API key is stored in the OS keychain (via `tauri-plugin-stronghold` or keyring) and is never exported in backups (`PRIVATE_SETTINGS` in `src/data/repos/backup.ts`).
 
 ## Build prerequisites
 

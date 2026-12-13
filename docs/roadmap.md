@@ -11,7 +11,7 @@ Each phase ends with something usable every day. Feature details are in `feature
 
 **Done when:** `npm run tauri dev` opens a native window; `test`, `lint` and `typecheck` pass; `npm run tauri build` produces an AppImage/.deb on Linux.
 
-## Phase 1: MVP, the daily loop
+## Phase 1: MVP, the daily loop (done)
 
 - Session setup: mode (5 starter modes: Journal, Essay, Article, Short story, Persuasive), prompt + reroll, time/words/both/open constraint, audience and purpose
 - Editor: timer, word count, autosave to draft, crash recovery, themes
@@ -54,7 +54,7 @@ Each phase ends with something usable every day. Feature details are in `feature
 
 ## Open questions
 
-- Should finishing early be allowed in time mode, or only after a minimum?
+- ~~Should finishing early be allowed in time mode?~~ Yes: Finish is always available; the target banner and chime mark when it's met.
 - Should the daily prompt be the same for everyone (seeded by date) or random per user?
 - Which sync approach, if any: the Markdown mirror plus a synced folder, or a small backend?
 - Which platforms to ship builds for beyond Linux (Windows, macOS)? Each needs its own CI build; macOS also needs signing.
