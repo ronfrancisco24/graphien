@@ -174,7 +174,10 @@ export async function createPiece(input: NewPiece): Promise<Piece> {
   return mustGet(ids.pieceId);
 }
 
-/** Saves an edit as a new revision. Returns the new revision. */
+/**
+ * Saves an edit as a new revision and discards the piece's edit draft,
+ * in one transaction. Returns the new revision.
+ */
 export async function addRevision(
   pieceId: string,
   body: string,
@@ -182,7 +185,10 @@ export async function addRevision(
 ): Promise<Revision> {
   const db = await getDb();
   const revisionId = crypto.randomUUID();
-  await db.batch(newRevisionStatements(pieceId, revisionId, body, new Date().toISOString(), opts));
+  await db.batch([
+    ...newRevisionStatements(pieceId, revisionId, body, new Date().toISOString(), opts),
+    { sql: `DELETE FROM drafts WHERE id = $1`, params: [`edit:${pieceId}`] },
+  ]);
   const rev = await getRevision(revisionId);
   if (!rev) throw new Error("addRevision: revision not found after insert");
   return rev;

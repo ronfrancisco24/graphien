@@ -55,7 +55,7 @@ One sitting of writing (new piece or revision).
 | reflection | `{ checklist: Record<string, boolean>; metPurpose?: 1\|2\|3\|4\|5; hardest?: string }` | |
 
 ### Draft
-Crash recovery for the in-progress session. At most one row.
+Crash recovery. `id = "current"` is the in-progress session; `id = "edit:<piece id>"` holds unsaved edits to a saved piece (its JSON holds the base revision id).
 
 | Field | Type |
 |---|---|
@@ -234,3 +234,4 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 | Version | Change |
 |---|---|
 | 001 | Initial schema |
+| 002 | `drafts` allows several rows: `current` (session) and `edit:<piece id>` (unsaved edits to a piece) |

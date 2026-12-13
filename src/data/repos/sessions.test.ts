@@ -88,3 +88,23 @@ describe("finishSession", () => {
     expect((await listSessions())[0]?.wordsWritten).toBe(4);
   });
 });
+
+describe("edit drafts", () => {
+  it("are kept per piece alongside the session draft, and cleared by addRevision", async () => {
+    const { createPiece, addRevision } = await import("./pieces");
+    const { saveEditDraft, getEditDraft } = await import("./drafts");
+    const a = await createPiece({ title: "A", modeId: "essay", body: "one" });
+    const b = await createPiece({ title: "B", modeId: "essay", body: "two" });
+
+    await saveDraft(draft());
+    const base = { baseRevisionId: a.currentRevisionId!, updatedAt: "2026-12-14T10:00:00Z" };
+    await saveEditDraft({ ...base, pieceId: a.id, body: "one, edited" });
+    await saveEditDraft({ ...base, pieceId: b.id, body: "two, edited" });
+
+    expect((await getEditDraft(a.id))?.body).toBe("one, edited");
+    await addRevision(a.id, "one, edited");
+    expect(await getEditDraft(a.id)).toBeNull();
+    expect((await getEditDraft(b.id))?.body).toBe("two, edited");
+    expect(await getDraft()).not.toBeNull();
+  });
+});
