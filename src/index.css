@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}
+
+/* Editor */
+.cm-editor {
+  height: 100%;
+  font-size: 1.0625rem;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-scroller {
+  font-family: ui-serif, Georgia, "Iowan Old Style", serif;
+  line-height: 1.7;
+}
+.cm-content {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}

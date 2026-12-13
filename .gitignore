@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Tests
+playwright-report/
+test-results/
+coverage/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.swp
