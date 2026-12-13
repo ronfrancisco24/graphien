@@ -9,7 +9,10 @@ export interface Piece {
   audience: string | null;
   purpose: string | null;
   favorite: boolean;
+  tags: string[];
   currentRevisionId: string | null;
+  /** Word count of the current revision. */
+  wordCount: number;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -24,4 +27,59 @@ export interface Revision {
   sessionId: string | null;
   note: string | null;
   createdAt: string;
+}
+
+export type ConstraintType = "time" | "words" | "both" | "open";
+
+export interface SessionConstraint {
+  type: ConstraintType;
+  minutes?: number;
+  words?: number;
+  /** For "both": finish when the first target is reached, or only when all are. */
+  endWhen?: "first" | "all";
+}
+
+/** Everything chosen on the setup screen. */
+export interface SessionSetup {
+  kind: "new" | "revise";
+  modeId: string;
+  /** Set for "revise" sessions. */
+  pieceId?: string;
+  promptId?: string;
+  promptText: string;
+  audience: string;
+  purpose: string;
+  constraint: SessionConstraint;
+  strict: boolean;
+}
+
+/** The in-progress session, saved continuously for crash recovery. */
+export interface Draft {
+  setup: SessionSetup;
+  body: string;
+  /** Word count at the start (non-zero when revising). */
+  startWords: number;
+  startedAt: string;
+  activeSeconds: number;
+  updatedAt: string;
+}
+
+export interface Reflection {
+  checklist: Record<string, boolean>;
+  metPurpose?: 1 | 2 | 3 | 4 | 5;
+  hardest?: string;
+}
+
+export interface Session {
+  id: string;
+  kind: "new" | "revise";
+  pieceId: string | null;
+  constraint: SessionConstraint;
+  strict: boolean;
+  startedAt: string;
+  endedAt: string | null;
+  activeSeconds: number;
+  overtimeSeconds: number;
+  wordsWritten: number;
+  reflection: Reflection | null;
 }
