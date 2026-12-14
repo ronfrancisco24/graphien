@@ -1,3 +1,4 @@
+import type { AiModel } from "../../lib/aiFeedback";
 import { getDb } from "../db";
 import type { SessionConstraint } from "../types";
 import type { MirrorState } from "../../lib/mirror";
@@ -52,6 +53,9 @@ export interface Settings {
   "reminders.lastHandled": string;
   /** Look up definitions online (sends only the word). */
   "online.dictionary": boolean;
+  /** Offer AI feedback on pieces (sends a piece only when you confirm). */
+  "ai.enabled": boolean;
+  "ai.model": AiModel;
   /** Markdown mirror folder; empty = off. */
   "mirror.folder": string;
   /** What was last written to the mirror folder, by piece id. */
@@ -83,6 +87,8 @@ export const DEFAULT_SETTINGS: Settings = {
   "reminders.time": "19:00",
   "reminders.lastHandled": "",
   "online.dictionary": false,
+  "ai.enabled": false,
+  "ai.model": "claude-opus-5-5",
   "mirror.folder": "",
   "mirror.state": {},
   "modes.excluded": [],

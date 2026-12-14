@@ -8,8 +8,10 @@ import {
   type FeedbackItem,
   type FeedbackSource,
 } from "../../data/repos/feedback";
-import type { Revision } from "../../data/types";
+import type { Piece, Revision } from "../../data/types";
 import { Button, Field, inputClass } from "../../components/ui";
+import { useSetting } from "../settings/useSetting";
+import { AiFeedbackPanel } from "./AiFeedbackPanel";
 
 const STATUS_STYLE = {
   open: "bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100",
@@ -18,13 +20,10 @@ const STATUS_STYLE = {
 };
 
 /** Feedback on a piece: add what you or a reader noticed, and track it to a revision. */
-export function FeedbackSection({
-  pieceId,
-  revisions,
-}: {
-  pieceId: string;
-  revisions: Revision[];
-}) {
+export function FeedbackSection({ piece, revisions }: { piece: Piece; revisions: Revision[] }) {
+  const pieceId = piece.id;
+  const [aiEnabled] = useSetting("ai.enabled");
+  const [asking, setAsking] = useState(false);
   const [items, setItems] = useState<FeedbackItem[]>([]);
   const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -69,12 +68,22 @@ export function FeedbackSection({
           Feedback{" "}
           {items.length > 0 && <span className="font-normal text-stone-500">({open} open)</span>}
         </h2>
-        {!adding && (
-          <Button className="ml-auto" onClick={() => setAdding(true)}>
-            Add feedback
-          </Button>
-        )}
+        <div className="ml-auto flex gap-2">
+          {aiEnabled && !asking && current && (
+            <Button onClick={() => setAsking(true)}>Get AI feedback</Button>
+          )}
+          {!adding && <Button onClick={() => setAdding(true)}>Add feedback</Button>}
+        </div>
       </div>
+
+      {asking && current && (
+        <AiFeedbackPanel
+          piece={piece}
+          revision={current}
+          onClose={() => setAsking(false)}
+          onSaved={reload}
+        />
+      )}
 
       {adding && (
         <form
@@ -155,7 +164,7 @@ export function FeedbackSection({
                   {i.source === "self"
                     ? "Myself"
                     : i.source === "ai"
-                      ? "AI"
+                      ? `AI${i.author ? ` (${i.author})` : ""}`
                       : (i.author ?? "A reader")}
                 </span>
                 {i.category && <span>· {i.category}</span>}

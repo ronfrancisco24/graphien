@@ -166,7 +166,7 @@ Principles 3 and 11.
 
 - **Self-review** [MVP]: after each session, the mode's checklist plus "Did this serve the audience and purpose?" and a free-text "What was hard?".
 - **Share for feedback** [v1]: export a piece as a clean Markdown/PDF/HTML page to send to readers or a writing group. Paste received feedback back in as **feedback items**, attributed to the reader.
-- **AI feedback** [later, opt-in]: send a piece to the Claude API with the user's own key. The request includes the mode, audience, purpose and style focus, and asks for actionable critique (strengths, 3 priority improvements, one line-level example). The user is shown exactly what will be sent before it goes. Results are stored as feedback items with source `ai`.
+- **AI feedback** [v2, opt-in]: send a piece to the Claude API with the user's own key ("Get AI feedback" in a piece's Feedback section, shown only when turned on in Settings → Online services). The request includes the mode, prompt, audience, purpose and the style focus of the latest session on the piece, and asks for actionable critique (strengths, 3 priority improvements, one line-level example) as structured JSON. The user is shown exactly what will be sent before it goes; Cancel sends nothing. The 3 improvements and the line edit are stored as open feedback items with source `ai` and the model as author; strengths are shown but not stored, since there is nothing to address. Default model Claude Opus 5.5 (Sonnet 5.5 and Haiku 5.5 selectable); if the model declines, the API's server-side fallback retries on another model. Logic in `src/lib/aiFeedback.ts`.
 - **Feedback items** [v1]: each item is a to-do attached to a piece: `open` → `addressed` / `dismissed`. Revise sessions show open items, and the revision that addressed an item is linked to it.
 - **Feedback patterns** [later]: aggregate recurring feedback ("pacing" appears in 6 pieces) into a "things to work on" list.
 
@@ -229,4 +229,4 @@ Graphien is a native desktop app (see `architecture.md`). Desktop-only behaviors
 - Editor: vim mode, display-line `j`/`k`, relative line numbers, vim mappings, font, width. [MVP]
 - Desktop: global hotkey(s), close to tray, launch at login, reminder time. [MVP / v1]
 - Data: export, import, wipe, open data folder. [MVP]
-- AI feedback: API key (stored in the OS keychain), model, enable/disable. [later]
+- Online services: dictionary lookup; AI feedback on/off, model, API key (stored in the OS keychain, never in the database). [v2]

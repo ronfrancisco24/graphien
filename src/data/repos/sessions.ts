@@ -140,3 +140,15 @@ export async function listSessions(opts: { since?: string } = {}): Promise<Sessi
   );
   return rows.map(toSession);
 }
+
+/** The style lesson of the latest session that wrote this piece, if any. */
+export async function latestStyleLessonId(pieceId: string): Promise<string | undefined> {
+  const db = await getDb();
+  const rows = await db.select<{ style_lesson_id: string }>(
+    `SELECT style_lesson_id FROM sessions
+     WHERE piece_id = $1 AND style_lesson_id IS NOT NULL
+     ORDER BY started_at DESC LIMIT 1`,
+    [pieceId],
+  );
+  return rows[0]?.style_lesson_id;
+}

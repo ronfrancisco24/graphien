@@ -112,7 +112,8 @@ graphien/
 
 - No analytics, no network calls by default.
 - Network calls happen only for features the user turned on (dictionary lookup, AI feedback, update checks). Each shows what is sent.
-- The API key is stored in the OS keychain (via `tauri-plugin-stronghold` or keyring) and is never exported in backups (`PRIVATE_SETTINGS` in `src/data/repos/backup.ts`).
+- The AI feedback API key is stored in the OS keychain (macOS Keychain, Windows Credential Manager, Secret Service on Linux) through the `keyring` crate (`src-tauri/src/secrets.rs`, wrapped by `src/platform/secrets.ts`), so it never enters the database, backups or exports. In the browser build it is kept in memory only.
+- Requests to the Claude API go straight from the webview through `@anthropic-ai/sdk` (`dangerouslyAllowBrowser`, acceptable because the key is the user's own and stays on their device). The CSP's `connect-src` allows only `api.dictionaryapi.dev` and `api.anthropic.com` beyond IPC.
 
 ## Build prerequisites
 

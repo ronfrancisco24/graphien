@@ -272,7 +272,7 @@ export function PiecePage() {
           </div>
         </>
       )}
-      {!piece.deletedAt && <FeedbackSection pieceId={piece.id} revisions={revisions} />}
+      {!piece.deletedAt && <FeedbackSection piece={piece} revisions={revisions} />}
     </article>
   );
 }

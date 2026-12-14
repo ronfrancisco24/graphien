@@ -138,8 +138,10 @@ Key–value rows, values stored as JSON. The typed list of keys and defaults is 
 - Goals: `goals.graceDaysPerWeek`
 - Desktop: `app.closeToTray`, `app.showShortcut`, `app.sessionShortcut`, `reminders.enabled`, `reminders.time` (`HH:MM`), `reminders.lastHandled` (date key)
 - Data: `data.lastBackupAt`
+- Online: `online.dictionary`, `ai.enabled`, `ai.model`
+- Markdown mirror: `mirror.folder`, `mirror.state` (never exported in backups)
 
-Launch at login is not a setting: the OS autostart entry is the source of truth. AI feedback config (Phase 3) will add `ai.*` keys; the API key will live in the OS keychain, and `ai.apiKey` is never exported in backups.
+Launch at login is not a setting: the OS autostart entry is the source of truth. The AI feedback API key is not a setting either: it lives in the OS keychain.
 
 ## Relationships
 
