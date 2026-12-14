@@ -9,6 +9,7 @@ import { ProjectsPage } from "./features/projects/ProjectsPage";
 import { ProjectPage } from "./features/projects/ProjectPage";
 import { VocabularyPage } from "./features/vocabulary/VocabularyPage";
 import { ReadingPage } from "./features/reading/ReadingPage";
+import { LessonsPage } from "./features/lessons/LessonsPage";
 import { GoalsPage } from "./features/goals/GoalsPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="projects/:projectId" element={<ProjectPage />} />
           <Route path="vocabulary" element={<VocabularyPage />} />
           <Route path="reading" element={<ReadingPage />} />
+          <Route path="lessons" element={<LessonsPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
