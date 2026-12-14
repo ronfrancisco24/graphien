@@ -10,7 +10,7 @@ import {
 import { listPieces } from "../../data/repos/pieces";
 import type { Piece } from "../../data/types";
 import { Button, inputClass } from "../../components/ui";
-import { ProgressBar } from "./ProjectsPage";
+import { ProgressBar } from "../../components/ProgressBar";
 
 export function ProjectPage() {
   const { projectId = "" } = useParams();

@@ -2,21 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { createProject, listProjects, type Project } from "../../data/repos/projects";
 import { Button, Field, inputClass } from "../../components/ui";
-
-export function ProgressBar({ value, max }: { value: number; max: number }) {
-  const pct = Math.min(100, Math.round((value / max) * 100));
-  return (
-    <div
-      role="progressbar"
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      className="h-2 w-full overflow-hidden rounded bg-stone-200 dark:bg-stone-800"
-    >
-      <div className="h-full bg-amber-500" style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
+import { ProgressBar } from "../../components/ProgressBar";
 
 export function ProjectsPage() {
   const navigate = useNavigate();
