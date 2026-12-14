@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { desktop } from "../../platform/desktop";
 import { useShortcutError } from "../desktop/shortcutError";
+import { useMirrorStatus } from "../desktop/markdownMirror";
+import { pickFolder } from "../../platform/files";
 import { Button, inputBase } from "../../components/ui";
 import { useSetting } from "./useSetting";
 
@@ -74,6 +76,47 @@ function ReminderSettings() {
   );
 }
 
+function MarkdownMirror() {
+  const [folder, setFolder] = useSetting("mirror.folder");
+  const [, setState] = useSetting("mirror.state");
+  const status = useMirrorStatus();
+  return (
+    <div className="mt-4 text-sm">
+      <div className="mb-1 text-stone-600 dark:text-stone-400">
+        Markdown mirror: keep a .md copy of every piece in a folder (for git, sync or another
+        editor). Graphien's database stays the source of truth; edits to the files aren't read back.
+      </div>
+      <div className="flex items-center gap-2">
+        {folder ? (
+          <>
+            <code className="rounded bg-stone-100 px-2 py-1 dark:bg-stone-800">{folder}</code>
+            <Button
+              onClick={() => {
+                setFolder("");
+                setState({});
+              }}
+            >
+              Stop mirroring
+            </Button>
+          </>
+        ) : (
+          <Button
+            onClick={async () => {
+              const dir = await pickFolder();
+              if (!dir) return;
+              setState({}); // a new folder gets every piece
+              setFolder(dir);
+            }}
+          >
+            Choose folder…
+          </Button>
+        )}
+      </div>
+      {folder && status && <p className="mt-1 text-stone-500">{status}</p>}
+    </div>
+  );
+}
+
 function LaunchAtLogin() {
   const [on, setOn] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +186,7 @@ export function DesktopSection() {
       </p>
       {shortcutError && <p className="text-sm text-red-600">{shortcutError}</p>}
 
+      <MarkdownMirror />
       <div className="mt-4 text-sm">
         <div className="mb-1 text-stone-600 dark:text-stone-400">
           Data folder (daily backups of the last 7 days are in backups/)

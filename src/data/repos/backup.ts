@@ -16,8 +16,8 @@ export const BACKUP_TABLES = [
   "settings",
 ] as const;
 
-/** Settings never written to a backup (secrets). */
-const PRIVATE_SETTINGS = ["ai.apiKey"];
+/** Settings never written to a backup: secrets, and paths that only mean something on this machine. */
+const PRIVATE_SETTINGS = ["ai.apiKey", "mirror.folder", "mirror.state"];
 
 export const SCHEMA_VERSION = migrations.length;
 

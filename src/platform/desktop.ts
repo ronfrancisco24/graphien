@@ -38,6 +38,10 @@ export const desktop = {
   async notify(title: string, body: string): Promise<void> {
     if (await desktop.allowNotifications()) sendNotification({ title, body });
   },
+  /** Markdown mirror: one plain .md file name inside the chosen folder. */
+  mirrorWrite: (folder: string, name: string, content: string) =>
+    invoke<void>("mirror_write", { folder, name, content }),
+  mirrorRemove: (folder: string, name: string) => invoke<void>("mirror_remove", { folder, name }),
   launchAtLogin: {
     get: () => isEnabled(),
     set: (on: boolean) => (on ? enable() : disable()),

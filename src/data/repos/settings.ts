@@ -1,5 +1,6 @@
 import { getDb } from "../db";
 import type { SessionConstraint } from "../types";
+import type { MirrorState } from "../../lib/mirror";
 
 /** A saved session setup, e.g. "Morning pages: Journal, 15 min". */
 export interface SessionPreset {
@@ -49,6 +50,10 @@ export interface Settings {
   "reminders.time": string;
   /** Date key of the last day the reminder was handled (sent or not needed). */
   "reminders.lastHandled": string;
+  /** Markdown mirror folder; empty = off. */
+  "mirror.folder": string;
+  /** What was last written to the mirror folder, by piece id. */
+  "mirror.state": MirrorState;
   /** Modes left out of daily suggestions. */
   "modes.excluded": string[];
   "session.presets": SessionPreset[];
@@ -75,6 +80,8 @@ export const DEFAULT_SETTINGS: Settings = {
   "reminders.enabled": false,
   "reminders.time": "19:00",
   "reminders.lastHandled": "",
+  "mirror.folder": "",
+  "mirror.state": {},
   "modes.excluded": [],
   "session.presets": [],
 };

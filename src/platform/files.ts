@@ -56,6 +56,13 @@ export async function openTextFile(filters: FileFilter[]): Promise<string | null
   });
 }
 
+/** Asks for a folder. Returns its path, or null if cancelled. Desktop only. */
+export async function pickFolder(): Promise<string | null> {
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const dir = await open({ directory: true, multiple: false });
+  return typeof dir === "string" ? dir : null;
+}
+
 /**
  * Writes several files into a new folder inside a directory the user picks.
  * Returns the folder path, or null if cancelled. Desktop only.

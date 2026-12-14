@@ -34,6 +34,14 @@ describe("backup", () => {
     expect(await listPieces({ query: "glass" })).toHaveLength(1);
   });
 
+  it("leaves out machine-specific settings like the mirror folder", async () => {
+    await setSetting("mirror.folder", "/home/me/notes");
+    await setSetting("editor.font", "mono");
+    const keys = (await exportBackup()).data.settings!.map((r) => r.key);
+    expect(keys).toContain("editor.font");
+    expect(keys).not.toContain("mirror.folder");
+  });
+
   it("restore replaces existing data", async () => {
     const empty = await exportBackup();
     await createPiece({ title: "Gone", modeId: "journal", body: "x" });
