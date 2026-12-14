@@ -22,6 +22,10 @@ export function Heatmap({
   today: Date;
   weeks?: number;
 }) {
+  // Newest weeks are on the right: start scrolled there when it doesn't fit.
+  const scrollToNewest = (el: HTMLElement | null) => {
+    if (el) el.scrollLeft = el.scrollWidth;
+  };
   const mondayOffset = (today.getDay() + 6) % 7; // 0 = Monday
   const thisMonday = addDays(today, -mondayOffset);
   const firstMonday = addDays(thisMonday, -(weeks - 1) * 7);
@@ -37,7 +41,7 @@ export function Heatmap({
   const daysWritten = columns.flat().filter((c) => c.words !== undefined).length;
 
   return (
-    <figure>
+    <figure ref={scrollToNewest} className="overflow-x-auto">
       <div className="flex gap-[3px]" aria-hidden="true" data-testid="heatmap">
         {columns.map((col, i) => (
           <div key={i} className="flex flex-col gap-[3px]">
