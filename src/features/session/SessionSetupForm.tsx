@@ -5,6 +5,17 @@ import { listWords, wordsDue, type VocabWord } from "../../data/repos/vocab";
 
 const MAX_VOCAB = 5;
 import { LESSONS } from "../../content/lessons";
+import { addReading, type ReadingType } from "../../data/repos/reading";
+
+/** The reading-log type for a mode's model texts. */
+const MODEL_TEXT_TYPE: Record<string, ReadingType> = {
+  essay: "essay",
+  persuasive: "essay",
+  review: "essay",
+  article: "article",
+  technical: "article",
+  chapter: "book",
+};
 import type { Piece } from "../../data/types";
 import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
 import type { ConstraintType, SessionSetup } from "../../data/types";
@@ -41,6 +52,7 @@ export function SessionSetupForm({
   const [sourcePieceId, setSourcePieceId] = useState("");
   const [projectId, setProjectId] = useState(initialProjectId);
   const [lessonId, setLessonId] = useState(initialLessonId);
+  const [listedFor, setListedFor] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [bank, setBank] = useState<VocabWord[]>([]);
   const [vocabIds, setVocabIds] = useState<string[]>([]);
@@ -182,7 +194,28 @@ export function SessionSetupForm({
               {i > 0 && "; "}
               <cite>{t.title}</cite> by {t.author}
             </span>
-          ))}
+          ))}{" "}
+          {listedFor === mode.id ? (
+            <span role="status">· on your reading list</span>
+          ) : (
+            <button
+              type="button"
+              className="text-amber-700 hover:underline dark:text-amber-400"
+              onClick={async () => {
+                for (const t of mode.modelTexts) {
+                  await addReading({
+                    title: t.title,
+                    author: t.author,
+                    url: t.url,
+                    type: MODEL_TEXT_TYPE[mode.id] ?? "other",
+                  });
+                }
+                setListedFor(mode.id);
+              }}
+            >
+              + Add to reading list
+            </button>
+          )}
         </p>
       )}
 

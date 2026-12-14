@@ -18,6 +18,8 @@ import { StylePanel } from "../style/StylePanel";
 import { getLesson } from "../../content/lessons";
 import { useOpenFeedback } from "../feedback/useOpenFeedback";
 import { OpenFeedbackList } from "../feedback/OpenFeedbackList";
+import { pinnedTakeaways, type PinnedTakeaway } from "../../data/repos/reading";
+import { seededRandom } from "../../lib/random";
 import { useStyleCheck } from "../style/useStyleCheck";
 
 const AUTOSAVE_MS = 1000;
@@ -108,6 +110,19 @@ export function WritingSession({
   const style = useStyleCheck(body);
   const lesson = getLesson(setup.styleLessonId);
   const feedback = useOpenFeedback(setup.kind === "revise" ? setup.pieceId : undefined);
+  const [reminder, setReminder] = useState<PinnedTakeaway | null>(null);
+
+  // One pinned takeaway per session, stable across reloads of the same session.
+  useEffect(() => {
+    let cancelled = false;
+    pinnedTakeaways().then((all) => {
+      if (cancelled || all.length === 0) return;
+      setReminder(all[Math.floor(seededRandom(initial.startedAt)() * all.length)]!);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.startedAt]);
   const runStyle = style.run;
   const vocabWords = useMemo(() => vocab.map((w) => w.word), [vocab]);
   const used = useMemo(() => {
@@ -335,6 +350,15 @@ export function WritingSession({
                 <h2 className="mb-1 font-semibold">Structure</h2>
                 <p className="mb-4 text-stone-600 dark:text-stone-400">{mode.structureHint}</p>
               </>
+            )}
+            {reminder && (
+              <blockquote
+                className="mb-4 border-l-2 border-amber-500 pl-3 text-stone-700 dark:text-stone-300"
+                data-testid="takeaway"
+              >
+                <p className="font-serif">{reminder.text}</p>
+                <footer className="mt-1 text-xs text-stone-500">{reminder.source}</footer>
+              </blockquote>
             )}
             {feedback.items.length > 0 && (
               <div className="mb-4">

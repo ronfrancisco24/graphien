@@ -33,7 +33,7 @@ export function ReadingEntryCard({
           className="min-w-0 flex-1 text-left"
         >
           <span className="font-medium">{entry.title}</span>
-          {entry.author && <span className="text-stone-500"> · {entry.author}</span>}
+          {entry.author && <span className="text-stone-500"> · {entry.author}</span>}{" "}
           <span className="ml-2 text-xs text-stone-500">
             {READING_TYPES[entry.type]}
             {entry.takeaways.length > 0 &&
