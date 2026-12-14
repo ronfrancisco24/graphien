@@ -4,6 +4,7 @@ import { listProjects, type Project } from "../../data/repos/projects";
 import { listWords, wordsDue, type VocabWord } from "../../data/repos/vocab";
 
 const MAX_VOCAB = 5;
+import { LESSONS } from "../../content/lessons";
 import type { Piece } from "../../data/types";
 import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
 import type { ConstraintType, SessionSetup } from "../../data/types";
@@ -15,12 +16,15 @@ const WORD_PRESETS = [150, 300, 500, 750, 1000];
 export function SessionSetupForm({
   initialModeId,
   initialProjectId = "",
+  initialLessonId = "",
   suggested = false,
   onStart,
 }: {
   initialModeId: string;
   /** Preselects a project (e.g. "Write the next piece" from a project). */
   initialProjectId?: string;
+  /** Preselects a style focus (e.g. "Practice this" on a lesson). */
+  initialLessonId?: string;
   /** initialModeId is today's suggestion for variety. */
   suggested?: boolean;
   onStart: (setup: SessionSetup) => void;
@@ -36,6 +40,7 @@ export function SessionSetupForm({
   const [endWhen, setEndWhen] = useState<"first" | "all">("first");
   const [sourcePieceId, setSourcePieceId] = useState("");
   const [projectId, setProjectId] = useState(initialProjectId);
+  const [lessonId, setLessonId] = useState(initialLessonId);
   const [projects, setProjects] = useState<Project[]>([]);
   const [bank, setBank] = useState<VocabWord[]>([]);
   const [vocabIds, setVocabIds] = useState<string[]>([]);
@@ -110,6 +115,7 @@ export function SessionSetupForm({
       strict: false,
       ...(isRewrite ? { sourcePieceId } : {}),
       ...(projectId ? { projectId } : {}),
+      ...(lessonId ? { styleLessonId: lessonId } : {}),
       ...(vocabIds.length ? { vocabWordIds: vocabIds } : {}),
     });
   }
@@ -242,6 +248,22 @@ export function SessionSetupForm({
           </select>
         </Field>
       )}
+
+      <Field label="Style focus (optional)" htmlFor="style-focus">
+        <select
+          id="style-focus"
+          className={inputClass}
+          value={lessonId}
+          onChange={(e) => setLessonId(e.target.value)}
+        >
+          <option value="">None</option>
+          {LESSONS.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.title}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       <fieldset className="mb-4" aria-label="Vocabulary practice">
         <legend className="mb-2 text-sm font-medium">Vocabulary practice (optional)</legend>

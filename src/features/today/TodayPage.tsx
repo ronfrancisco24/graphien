@@ -24,7 +24,13 @@ import { StreakSummary } from "../goals/StreakSummary";
 type Step =
   | { kind: "loading" }
   | { kind: "resume"; draft: Draft }
-  | { kind: "setup"; suggestedModeId: string; revise?: Piece; projectId?: string }
+  | {
+      kind: "setup";
+      suggestedModeId: string;
+      revise?: Piece;
+      projectId?: string;
+      lessonId?: string;
+    }
   | { kind: "writing"; draft: Draft }
   | { kind: "reflect"; draft: Draft }
   | { kind: "done"; result: FinishResult; words: number; revised: boolean };
@@ -79,8 +85,13 @@ export function TodayPage() {
   const location = useLocation();
   const navigate = useNavigate();
   // Read once: clearing the navigation state below must not restart the screen.
-  const [{ revisePieceId, projectId }] = useState(
-    () => (location.state as { revisePieceId?: string; projectId?: string } | null) ?? {},
+  const [{ revisePieceId, projectId, lessonId }] = useState(
+    () =>
+      (location.state as {
+        revisePieceId?: string;
+        projectId?: string;
+        lessonId?: string;
+      } | null) ?? {},
   );
 
   const showSetup = useCallback(async () => {
@@ -109,9 +120,13 @@ export function TodayPage() {
           projectId,
         });
       }
+      if (lessonId) {
+        navigate(".", { replace: true, state: null });
+        return setStep({ kind: "setup", ...(await loadSuggestions()), lessonId });
+      }
       await showSetup();
     })();
-  }, [revisePieceId, projectId, navigate, showSetup]);
+  }, [revisePieceId, projectId, lessonId, navigate, showSetup]);
 
   async function startRevise(pieceId: string) {
     const d = await reviseDraft(pieceId);
@@ -207,6 +222,7 @@ export function TodayPage() {
             key={step.suggestedModeId}
             initialModeId={step.suggestedModeId}
             initialProjectId={step.projectId}
+            initialLessonId={step.lessonId}
             suggested={!step.projectId}
             onStart={(s) => void start(s)}
           />

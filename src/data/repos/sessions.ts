@@ -69,8 +69,8 @@ export async function finishSession(
   // The session row goes first so revisions can reference it.
   stmts.push({
     sql: `INSERT INTO sessions (id, kind, piece_id, constraint_json, strict, started_at, ended_at,
-            active_seconds, overtime_seconds, words_written, reflection_json, vocab_target_ids)
-          VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+            active_seconds, overtime_seconds, words_written, reflection_json, vocab_target_ids, style_lesson_id)
+          VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     params: [
       sessionId,
       setup.kind,
@@ -83,6 +83,7 @@ export async function finishSession(
       Math.max(0, words - draft.startWords),
       JSON.stringify(opts.reflection),
       JSON.stringify(setup.vocabWordIds ?? []),
+      setup.styleLessonId ?? null,
     ],
   });
 

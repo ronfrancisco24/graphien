@@ -52,6 +52,8 @@ export interface SessionSetup {
   projectId?: string;
   /** Vocabulary words to practice in this session. */
   vocabWordIds?: string[];
+  /** Style lesson to focus on (src/content/lessons). */
+  styleLessonId?: string;
   promptId?: string;
   promptText: string;
   audience: string;
@@ -75,6 +77,8 @@ export interface Reflection {
   checklist: Record<string, boolean>;
   metPurpose?: 1 | 2 | 3 | 4 | 5;
   hardest?: string;
+  /** Answer to "Did you apply the style focus?" */
+  appliedStyle?: boolean;
 }
 
 export interface Session {

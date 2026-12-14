@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getWords, type UsageResult, type VocabWord } from "../../data/repos/vocab";
 import { findUsages } from "../../lib/stem";
+import { getLesson } from "../../content/lessons";
 import { getMode } from "../../content/modes";
 import type { Draft, Reflection } from "../../data/types";
 import { countWords } from "../../lib/wordCount";
@@ -22,6 +23,8 @@ export function ReflectionForm({
   const [title, setTitle] = useState(() => suggestTitle(draft.body, draft.setup.promptText));
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [metPurpose, setMetPurpose] = useState<Reflection["metPurpose"]>();
+  const lesson = getLesson(draft.setup.styleLessonId);
+  const [appliedStyle, setAppliedStyle] = useState<boolean>();
   const [hardest, setHardest] = useState("");
   const [saving, setSaving] = useState(false);
   const [vocab, setVocab] = useState<{ word: VocabWord; used: boolean }[]>([]);
@@ -56,6 +59,7 @@ export function ReflectionForm({
         {
           checklist: Object.fromEntries(checklist.map((item) => [item, !!checked[item]])),
           metPurpose,
+          ...(lesson && appliedStyle !== undefined ? { appliedStyle } : {}),
           hardest: hardest.trim() || undefined,
         },
         vocabResults,
@@ -118,6 +122,35 @@ export function ReflectionForm({
               </label>
             ))}
             <span className="text-stone-500">1 = not at all · 5 = completely</span>
+          </div>
+        </fieldset>
+      )}
+
+      {lesson && (
+        <fieldset className="mb-6">
+          <legend className="mb-2 text-sm font-medium">
+            Did you apply “{lesson.title}”?{" "}
+            <span className="font-normal text-stone-500">{lesson.rule}</span>
+          </legend>
+          <div className="flex gap-4 text-sm">
+            <label className="flex items-center gap-1">
+              <input
+                type="radio"
+                name="appliedStyle"
+                checked={appliedStyle === true}
+                onChange={() => setAppliedStyle(true)}
+              />
+              Yes
+            </label>
+            <label className="flex items-center gap-1">
+              <input
+                type="radio"
+                name="appliedStyle"
+                checked={appliedStyle === false}
+                onChange={() => setAppliedStyle(false)}
+              />
+              Not really
+            </label>
           </div>
         </fieldset>
       )}

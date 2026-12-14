@@ -15,6 +15,7 @@ import { lastParagraphs } from "../../lib/text";
 import { getWords, type VocabWord } from "../../data/repos/vocab";
 import { findUsages } from "../../lib/stem";
 import { StylePanel } from "../style/StylePanel";
+import { getLesson } from "../../content/lessons";
 import { useStyleCheck } from "../style/useStyleCheck";
 
 const AUTOSAVE_MS = 1000;
@@ -103,6 +104,7 @@ export function WritingSession({
 
   const words = countWords(body);
   const style = useStyleCheck(body);
+  const lesson = getLesson(setup.styleLessonId);
   const runStyle = style.run;
   const vocabWords = useMemo(() => vocab.map((w) => w.word), [vocab]);
   const used = useMemo(() => {
@@ -330,6 +332,14 @@ export function WritingSession({
                 <h2 className="mb-1 font-semibold">Structure</h2>
                 <p className="mb-4 text-stone-600 dark:text-stone-400">{mode.structureHint}</p>
               </>
+            )}
+            {lesson && (
+              <div className="mb-4" data-testid="style-focus">
+                <h2 className="mb-1 font-semibold">Style focus: {lesson.title}</h2>
+                <p className="mb-2">{lesson.rule}</p>
+                <p className="text-stone-500 line-through decoration-stone-400">{lesson.before}</p>
+                <p className="text-stone-700 dark:text-stone-300">{lesson.after}</p>
+              </div>
             )}
             {vocab.length > 0 && showVocab && (
               <div className="mb-4" data-testid="vocab-targets">
