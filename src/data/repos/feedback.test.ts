@@ -1,8 +1,14 @@
 import { beforeEach, expect, it } from "vitest";
 import { setDb } from "../db";
 import { openMemoryDb } from "../adapters/wasm";
-import { addRevision, createPiece, deletePieceForever } from "./pieces";
-import { addFeedback, deleteFeedback, listFeedback, setFeedbackStatus } from "./feedback";
+import { addRevision, createPiece, deletePieceForever, trashPiece } from "./pieces";
+import {
+  addFeedback,
+  deleteFeedback,
+  feedbackPatterns,
+  listFeedback,
+  setFeedbackStatus,
+} from "./feedback";
 
 beforeEach(async () => {
   setDb(await openMemoryDb());
@@ -57,4 +63,35 @@ it("feedback is removed with its piece, or on its own", async () => {
   await addFeedback({ pieceId: p.id, source: "self", text: "y" });
   await deletePieceForever(p.id);
   expect(await listFeedback(p.id)).toEqual([]);
+});
+
+it("finds categories that recur across pieces", async () => {
+  const a = await createPiece({ title: "A", modeId: "story", body: "a" });
+  const b = await createPiece({ title: "B", modeId: "story", body: "b" });
+  const c = await createPiece({ title: "C", modeId: "story", body: "c" });
+  await addFeedback({ pieceId: a.id, source: "person", text: "slow start", category: "pacing" });
+  await addFeedback({ pieceId: a.id, source: "person", text: "slow middle", category: "pacing" });
+  const fixed = await addFeedback({
+    pieceId: b.id,
+    source: "self",
+    text: "drags",
+    category: "pacing",
+  });
+  await setFeedbackStatus(fixed.id, "addressed");
+  const dismissed = await addFeedback({
+    pieceId: c.id,
+    source: "self",
+    text: "x",
+    category: "pacing",
+  });
+  await setFeedbackStatus(dismissed.id, "dismissed");
+  await addFeedback({ pieceId: c.id, source: "self", text: "unclear", category: "clarity" });
+
+  const patterns = await feedbackPatterns();
+  expect(patterns).toHaveLength(1);
+  expect(patterns[0]).toMatchObject({ category: "pacing", open: 2 });
+  expect(patterns[0]!.pieces.map((p) => p.title).sort()).toEqual(["A", "B"]);
+
+  await trashPiece(a.id);
+  expect(await feedbackPatterns()).toEqual([]);
 });

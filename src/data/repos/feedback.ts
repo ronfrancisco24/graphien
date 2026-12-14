@@ -124,3 +124,35 @@ export function addressedStatements(ids: string[], revisionId: string): Statemen
     params: [revisionId, id],
   }));
 }
+
+export interface FeedbackPattern {
+  category: string;
+  /** Pieces with feedback in this category (not dismissed). */
+  pieces: { id: string; title: string; open: number }[];
+  open: number;
+}
+
+/**
+ * Recurring feedback: categories that came up on at least `minPieces` pieces,
+ * most common first. Dismissed items and pieces in the trash don't count.
+ */
+export async function feedbackPatterns(minPieces = 2): Promise<FeedbackPattern[]> {
+  const db = await getDb();
+  const rows = await db.select<{ category: string; piece_id: string; title: string; open: number }>(
+    `SELECT f.category, f.piece_id, p.title, SUM(f.status = 'open') AS open
+     FROM feedback f JOIN pieces p ON p.id = f.piece_id
+     WHERE f.status != 'dismissed' AND f.category IS NOT NULL AND p.deleted_at IS NULL
+     GROUP BY f.category, f.piece_id
+     ORDER BY p.updated_at DESC`,
+  );
+  const byCategory = new Map<string, FeedbackPattern>();
+  for (const r of rows) {
+    const pattern = byCategory.get(r.category) ?? { category: r.category, pieces: [], open: 0 };
+    pattern.pieces.push({ id: r.piece_id, title: r.title, open: r.open });
+    pattern.open += r.open;
+    byCategory.set(r.category, pattern);
+  }
+  return [...byCategory.values()]
+    .filter((p) => p.pieces.length >= minPieces)
+    .sort((a, b) => b.pieces.length - a.pieces.length || b.open - a.open);
+}

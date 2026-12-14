@@ -75,3 +75,23 @@ test("revising addresses open feedback, in the editor and in a timed session", a
   await expect(page.getByRole("heading", { name: /Feedback/ })).toContainText("(0 open)");
   await expect(page.getByTestId("feedback-list")).toContainText("addressed in revision 3");
 });
+
+test("recurring feedback shows as a thing to work on", async ({ page }) => {
+  await page.goto("/#/today");
+  for (const title of ["Story one", "Story two"]) {
+    await writePiece(page, title);
+    await page.getByRole("link", { name: "Library" }).click();
+    await page.getByTestId("piece-list").getByText(title).click();
+    await page.getByRole("button", { name: "Add feedback" }).click();
+    await page.getByLabel("About").selectOption("pacing");
+    await page.getByLabel("What was said").fill("It drags");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("link", { name: "Today" }).click();
+  }
+  await page.getByRole("link", { name: "Goals" }).click();
+  const patterns = page.getByTestId("feedback-patterns");
+  await expect(patterns).toContainText("pacing · 2 pieces · 2 open");
+  await expect(patterns).toContainText("Vary sentence length");
+  await patterns.getByRole("link", { name: "Story one" }).click();
+  await expect(page.getByTestId("piece-body")).toHaveText("Story one");
+});

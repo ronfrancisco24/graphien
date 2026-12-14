@@ -1,6 +1,7 @@
 import { Heatmap } from "./Heatmap";
 import { GoalsSection } from "./GoalsSection";
 import { StatsSection } from "./StatsSection";
+import { FeedbackPatterns } from "../feedback/FeedbackPatterns";
 import { useProgressData } from "./useProgressData";
 import { useSetting } from "../settings/useSetting";
 import { inputBase } from "../../components/ui";
@@ -15,6 +16,7 @@ export function GoalsPage() {
     <section className="mx-auto max-w-3xl p-8">
       <h1 className="mb-6 font-serif text-2xl font-semibold">Goals</h1>
       <GoalsSection />
+      <FeedbackPatterns />
       {data && (
         <>
           <dl className="mb-8 grid grid-cols-3 gap-4">
