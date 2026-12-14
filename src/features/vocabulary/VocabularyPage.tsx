@@ -4,6 +4,8 @@ import { addPack, addWord, deleteWord, listWords, type VocabWord } from "../../d
 import type { VocabStatus } from "../../lib/spacedReview";
 import { Button, Field, inputClass } from "../../components/ui";
 import { OverusedWords } from "./OverusedWords";
+import { DictionaryLookup } from "./DictionaryLookup";
+import { useSetting } from "../settings/useSetting";
 
 const STATUS_STYLE: Record<VocabStatus, string> = {
   new: "bg-stone-200 dark:bg-stone-800",
@@ -18,6 +20,7 @@ export function VocabularyPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [form, setForm] = useState({ word: "", partOfSpeech: "", definition: "", example: "" });
   const reload = () => setVersion((v) => v + 1);
+  const [dictionary] = useSetting("online.dictionary");
 
   useEffect(() => {
     let cancelled = false;
@@ -71,6 +74,19 @@ export function VocabularyPage() {
               />
             </Field>
           </div>
+          {dictionary && (
+            <DictionaryLookup
+              word={form.word}
+              onPick={(s) =>
+                setForm({
+                  ...form,
+                  partOfSpeech: s.partOfSpeech,
+                  definition: s.definition,
+                  example: s.example ?? form.example,
+                })
+              }
+            />
+          )}
           <Field label="Definition" htmlFor="v-def">
             <input
               id="v-def"

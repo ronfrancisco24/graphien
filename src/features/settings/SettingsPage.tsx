@@ -6,35 +6,8 @@ import { AppearanceSection } from "./AppearanceSection";
 import { DesktopSection } from "./DesktopSection";
 import { ModesSection } from "./ModesSection";
 import { isTauri } from "../../platform";
-
-function Toggle({
-  label,
-  hint,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="mb-4">
-      <label className={`flex items-center gap-3 ${disabled ? "opacity-50" : ""}`}>
-        <input
-          type="checkbox"
-          checked={checked}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span>{label}</span>
-      </label>
-      {hint && <p className="mt-1 ml-7 text-sm text-stone-500">{hint}</p>}
-    </div>
-  );
-}
+import { Toggle } from "./Toggle";
+import { OnlineSection } from "./OnlineSection";
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -133,6 +106,9 @@ export function SettingsPage() {
       )}
       <Section title="Practice modes">
         <ModesSection />
+      </Section>
+      <Section title="Online services">
+        <OnlineSection />
       </Section>
       <Section title="Data">
         <DataSection />

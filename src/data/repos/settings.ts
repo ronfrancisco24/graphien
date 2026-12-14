@@ -50,6 +50,8 @@ export interface Settings {
   "reminders.time": string;
   /** Date key of the last day the reminder was handled (sent or not needed). */
   "reminders.lastHandled": string;
+  /** Look up definitions online (sends only the word). */
+  "online.dictionary": boolean;
   /** Markdown mirror folder; empty = off. */
   "mirror.folder": string;
   /** What was last written to the mirror folder, by piece id. */
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "reminders.enabled": false,
   "reminders.time": "19:00",
   "reminders.lastHandled": "",
+  "online.dictionary": false,
   "mirror.folder": "",
   "mirror.state": {},
   "modes.excluded": [],

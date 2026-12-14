@@ -70,3 +70,35 @@ test("vocabulary warm-up before the session", async ({ page }) => {
   await page.getByRole("button", { name: "Start the session" }).click();
   await expect(page.getByTestId("vocab-targets")).toContainText("wry");
 });
+
+test("dictionary lookup is off by default and fills the form when on", async ({ page }) => {
+  let requests = 0;
+  await page.route("https://api.dictionaryapi.dev/**", (route) => {
+    requests++;
+    return route.fulfill({
+      json: [
+        {
+          meanings: [
+            {
+              partOfSpeech: "adjective",
+              definitions: [{ definition: "Full of light.", example: "a luminous sky" }],
+            },
+          ],
+        },
+      ],
+    });
+  });
+  await page.goto("/#/vocabulary");
+  await expect(page.getByRole("button", { name: "Look up" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByLabel("Dictionary lookup").check();
+  await page.getByRole("link", { name: "Vocabulary" }).click();
+  await page.getByLabel("Word", { exact: true }).fill("luminous");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await page.getByRole("list", { name: "Definitions" }).getByRole("button").first().click();
+  await expect(page.getByLabel("Definition")).toHaveValue("Full of light.");
+  await expect(page.getByLabel("Part of speech")).toHaveValue("adjective");
+  await expect(page.getByLabel("Example sentence")).toHaveValue("a luminous sky");
+  expect(requests).toBe(1);
+});
