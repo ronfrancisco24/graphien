@@ -16,6 +16,8 @@ export interface EditorCommands {
   info?: () => string;
   /** :vocab: toggle the vocabulary sidebar */
   vocab?: () => void;
+  /** :check: run the style checks */
+  check?: () => void;
 }
 
 interface Target {
@@ -93,6 +95,11 @@ export function registerVimCommands(): void {
     "vocab",
     "voc",
     command((t) => call(t, t.commands.vocab)),
+  );
+  Vim.defineEx(
+    "check",
+    "che",
+    command((t) => call(t, t.commands.check)),
   );
   Vim.defineEx(
     "wc",

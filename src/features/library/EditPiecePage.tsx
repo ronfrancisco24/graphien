@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Editor, type EditorCommands } from "../../editor/Editor";
+import { StylePanel } from "../style/StylePanel";
+import { useStyleCheck } from "../style/useStyleCheck";
 import { addRevision, getPiece, getRevision } from "../../data/repos/pieces";
 import {
   clearEditDraft,
@@ -160,15 +162,18 @@ function PieceEditor({
     close();
   }, [base, piece.id, close]);
 
+  const style = useStyleCheck(body);
+  const runStyle = style.run;
   const commands: EditorCommands = useMemo(
     () => ({
+      check: runStyle,
       save: async () => {
         await save();
       },
       finish: () => void save().then(close),
       quit: () => void leave(),
     }),
-    [save, close, leave],
+    [save, close, leave, runStyle],
   );
 
   return (
@@ -188,6 +193,9 @@ function PieceEditor({
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
+        <Button onClick={style.run} title="Or :check in vim">
+          Check style
+        </Button>
         <Button variant="primary" disabled={!changed} onClick={() => void save()}>
           Save revision
         </Button>
@@ -201,17 +209,33 @@ function PieceEditor({
           {changed ? "Discard" : "Close"}
         </Button>
       </header>
-      <div className="min-h-0 flex-1">
-        <Editor
-          initialValue={startBody}
-          vimEnabled={vim}
-          displayLines={displayLines}
-          vimrc={vimrc}
-          relativeNumbers={rnu}
-          onRelativeNumbersChange={setRnu}
-          commands={commands}
-          onChange={setBody}
-        />
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1">
+          <Editor
+            initialValue={startBody}
+            vimEnabled={vim}
+            displayLines={displayLines}
+            vimrc={vimrc}
+            relativeNumbers={rnu}
+            onRelativeNumbersChange={setRnu}
+            commands={commands}
+            onChange={setBody}
+            issues={style.issues}
+            handleRef={style.editor}
+          />
+        </div>
+        {style.checked && (
+          <aside className="w-72 shrink-0 overflow-auto border-l border-stone-200 p-4 dark:border-stone-800">
+            <StylePanel
+              report={style.checked.report}
+              text={style.checked.text}
+              stale={style.stale}
+              onJump={style.jump}
+              onRecheck={style.run}
+              onClose={style.close}
+            />
+          </aside>
+        )}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { getCM, vim } from "@replit/codemirror-vim";
 import { countWords } from "../lib/wordCount";
 import { highlightWords as highlightWordsExt } from "./highlightWords";
+import { issueMarks, setIssueMarks, type IssueMark } from "./issueMarks";
 import {
   applyVimMappings,
   bindVimTarget,
@@ -15,6 +16,12 @@ import {
 } from "./vim";
 
 export type { EditorCommands } from "./vim";
+export type { IssueMark } from "./issueMarks";
+
+/** Lets a parent move the cursor (e.g. jump to a style issue). */
+export interface EditorHandle {
+  select(from: number, to: number): void;
+}
 export type VimMode = "normal" | "insert" | "visual" | "replace";
 
 export interface EditorProps {
@@ -34,6 +41,9 @@ export interface EditorProps {
   status?: React.ReactNode;
   /** Words to highlight wherever they're used (vocabulary targets). */
   highlightWords?: string[];
+  /** Style-check issues to underline (null clears them). */
+  issues?: IssueMark[] | null;
+  handleRef?: React.RefObject<EditorHandle | null>;
 }
 
 /** Relative line-number gutter; rebuilt when the cursor moves to another line. */
@@ -63,6 +73,8 @@ export function Editor({
   onBlur,
   status,
   highlightWords = [],
+  issues = null,
+  handleRef,
 }: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -104,6 +116,7 @@ export function Editor({
           EditorView.lineWrapping,
           gutter.current.of([]),
           highlights.current.of([]),
+          issueMarks,
           EditorView.contentAttributes.of({ "aria-label": "Writing area" }),
           EditorView.domEventHandlers({ blur: () => void callbacks.current.onBlur?.() }),
           ...(placeholder ? [cmPlaceholder(placeholder)] : []),
@@ -162,6 +175,29 @@ export function Editor({
       effects: gutter.current.reconfigure(relativeNumbers ? relativeGutter() : []),
     });
   }, [relativeNumbers, vimEnabled]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: setIssueMarks.of(issues ?? []) });
+  }, [issues, vimEnabled]);
+
+  useEffect(() => {
+    if (!handleRef) return;
+    handleRef.current = {
+      select(from, to) {
+        const view = viewRef.current;
+        if (!view) return;
+        const len = view.state.doc.length;
+        view.dispatch({
+          selection: { anchor: Math.min(from, len), head: Math.min(to, len) },
+          effects: EditorView.scrollIntoView(Math.min(from, len), { y: "center" }),
+        });
+        view.focus();
+      },
+    };
+    return () => {
+      handleRef.current = null;
+    };
+  }, [handleRef]);
 
   useEffect(() => {
     const words = highlightKey ? highlightKey.split("\u0000") : [];

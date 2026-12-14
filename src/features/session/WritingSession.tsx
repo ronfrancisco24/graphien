@@ -14,6 +14,8 @@ import { getProject, orderPieces } from "../../data/repos/projects";
 import { lastParagraphs } from "../../lib/text";
 import { getWords, type VocabWord } from "../../data/repos/vocab";
 import { findUsages } from "../../lib/stem";
+import { StylePanel } from "../style/StylePanel";
+import { useStyleCheck } from "../style/useStyleCheck";
 
 const AUTOSAVE_MS = 1000;
 const TIME_SAVE_MS = 15_000;
@@ -100,6 +102,8 @@ export function WritingSession({
   }, [setup.sourcePieceId]);
 
   const words = countWords(body);
+  const style = useStyleCheck(body);
+  const runStyle = style.run;
   const vocabWords = useMemo(() => vocab.map((w) => w.word), [vocab]);
   const used = useMemo(() => {
     const found = findUsages(body, vocabWords);
@@ -195,6 +199,10 @@ export function WritingSession({
         setSidebar(true);
         setShowVocab((v) => !v);
       },
+      check: () => {
+        setSidebar(true);
+        runStyle();
+      },
       pause: () => setPaused(true),
       resume: () => setPaused(false),
       info: () => {
@@ -202,7 +210,7 @@ export function WritingSession({
         return `${words} words${target} · ${remainingText}`;
       },
     }),
-    [persist, finish, leave, words, p.wordsRemaining, remainingText],
+    [persist, finish, leave, words, p.wordsRemaining, remainingText, runStyle],
   );
 
   const status = (
@@ -277,6 +285,8 @@ export function WritingSession({
             onChange={setBody}
             onBlur={() => void persist()}
             highlightWords={vocabWords}
+            issues={style.issues}
+            handleRef={style.editor}
             status={status}
           />
         </div>
@@ -285,6 +295,22 @@ export function WritingSession({
             aria-label="Session notes"
             className="w-64 shrink-0 overflow-auto border-l border-stone-200 p-4 text-sm dark:border-stone-800"
           >
+            {style.checked ? (
+              <div className="mb-4 border-b border-stone-200 pb-4 dark:border-stone-800">
+                <StylePanel
+                  report={style.checked.report}
+                  text={style.checked.text}
+                  stale={style.stale}
+                  onJump={style.jump}
+                  onRecheck={style.run}
+                  onClose={style.close}
+                />
+              </div>
+            ) : (
+              <Button className="mb-4" onClick={style.run} title="Or :check in vim">
+                Check style
+              </Button>
+            )}
             <h2 className="mb-1 font-semibold">Prompt</h2>
             <p className="mb-4 font-serif">{setup.promptText}</p>
             {setup.audience && (
@@ -353,7 +379,7 @@ export function WritingSession({
             )}
             {vim && (
               <p className="text-xs text-stone-500">
-                :w save · :wq finish · :q leave · :pause · :resume · :wc · :vocab
+                :w save · :wq finish · :q leave · :pause · :resume · :wc · :vocab · :check
               </p>
             )}
           </aside>
