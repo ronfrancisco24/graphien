@@ -19,6 +19,7 @@ Phases 0–2 are done: the daily session loop, library with revisions and diffs,
 | `docs/architecture.md` | Tech stack, folder layout, key technical decisions |
 | `docs/data-model.md` | Entities, fields, relationships, storage |
 | `docs/roadmap.md` | Phased milestones with acceptance criteria |
+| `docs/releasing.md` | Signing keys, CI release workflow, publishing updates |
 
 Read the relevant doc before implementing a feature. If an implementation must diverge from a doc, update the doc in the same change.
 

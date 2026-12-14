@@ -34,6 +34,8 @@ npm run lint && npm run typecheck
 npm run tauri build   # installers in src-tauri/target/release/bundle/
 ```
 
+Signed release builds with auto-update come from CI when a version tag is pushed; see [Releasing](docs/releasing.md).
+
 ## Docs
 
 - [Vision](docs/vision.md): goals and how features map to the 12 writing principles

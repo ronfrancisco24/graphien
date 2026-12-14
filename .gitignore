@@ -19,3 +19,4 @@ coverage/
 .idea/
 .DS_Store
 *.swp
+src-tauri/release.conf.json
