@@ -28,6 +28,15 @@ pub struct DesktopState {
     session_shortcut: Mutex<Option<Shortcut>>,
 }
 
+/// Passed by launch-at-login so the app starts in the tray without a window.
+pub const HIDDEN_ARG: &str = "--hidden";
+
+pub fn hide_main<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.hide();
+    }
+}
+
 pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();

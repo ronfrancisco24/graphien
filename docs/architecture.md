@@ -27,7 +27,7 @@ Provided by Tauri plugins:
 | Tray icon: today's streak, "Start session", "Open library", "Quit" | Tauri tray API | MVP |
 | Global hotkey to summon the app or start a session (default `Ctrl+Alt+G`, configurable) | `tauri-plugin-global-shortcut` | MVP |
 | Close to tray instead of quitting (configurable) | window events | MVP |
-| Daily reminder notification at a chosen time | `tauri-plugin-notification` + a scheduler in Rust | v1 |
+| Daily reminder notification at a chosen time | `tauri-plugin-notification`; the scheduler is TypeScript (`src/features/desktop/useDailyReminder.ts`), since the webview stays alive in the tray and needs the sessions to know whether you wrote | v1 |
 | Launch at login | `tauri-plugin-autostart` | v1 |
 | Single instance (a second launch focuses the existing window) | `tauri-plugin-single-instance` | MVP (done) |
 | Export/backup to a chosen folder | `tauri-plugin-dialog` + `tauri-plugin-fs` | MVP |
@@ -73,9 +73,9 @@ graphien/
 ├── src-tauri/                # Rust core
 │   ├── src/
 │   │   ├── main.rs
-│   │   ├── tray.rs
-│   │   ├── shortcuts.rs
-│   │   └── reminders.rs
+│   │   ├── lib.rs            # plugins, migrations, commands
+│   │   ├── db.rs             # db_batch: multi-statement transactions
+│   │   └── desktop.rs        # tray, shortcuts, close to tray, backups
 │   ├── migrations/           # SQL migrations (001_init.sql, ...)
 │   ├── capabilities/         # Tauri permission config
 │   ├── icons/

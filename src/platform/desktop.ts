@@ -2,6 +2,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { flushAll } from "./flush";
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 
 /** Listens for tray/window events. Returns a function that stops listening. */
 export async function listenDesktopEvents(navigate: (path: string) => void): Promise<() => void> {
@@ -25,4 +31,15 @@ export const desktop = {
   openDataDir: () => invoke<void>("open_data_dir"),
   /** Returns the new backup's path, or null if today's backup exists. */
   dailyBackup: (date: string) => invoke<string | null>("daily_backup", { date }),
+  /** Asks for permission if needed. Returns whether notifications are allowed. */
+  async allowNotifications(): Promise<boolean> {
+    return (await isPermissionGranted()) || (await requestPermission()) === "granted";
+  },
+  async notify(title: string, body: string): Promise<void> {
+    if (await desktop.allowNotifications()) sendNotification({ title, body });
+  },
+  launchAtLogin: {
+    get: () => isEnabled(),
+    set: (on: boolean) => (on ? enable() : disable()),
+  },
 };

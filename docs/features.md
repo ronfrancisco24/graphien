@@ -216,8 +216,8 @@ Graphien is a native desktop app (see `architecture.md`). Desktop-only behaviors
 - **Global hotkey** [MVP]: summons the window from anywhere; default `Ctrl+Alt+G`, configurable. A second hotkey (unset by default) jumps straight into a new session with the suggested mode.
 - **Close to tray** [MVP]: closing the window keeps the app running in the tray (configurable).
 - **Single instance** [MVP]: launching again focuses the running window.
-- **Daily reminder** [v1]: native notification at a chosen time if you haven't written yet that day; clicking it opens session setup.
-- **Launch at login** [v1], off by default.
+- **Daily reminder** [v1]: native notification at a chosen time if you haven't written yet that day, while the app is running or in the tray. The notification plugin can't handle clicks on desktop, so the notification names the show shortcut instead of opening setup when clicked.
+- **Launch at login** [v1], off by default. It starts the app hidden in the tray (`--hidden`).
 - **Data folder** [MVP]: Settings shows where the database lives, with an "Open folder" button and automatic daily backups (last 7 kept).
 - **Markdown mirror** [later]: optionally write every piece as a `.md` file into a chosen folder (e.g. for git or another editor). Graphien's database stays the source of truth.
 

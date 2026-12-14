@@ -33,6 +33,78 @@ function ShortcutInput({
   );
 }
 
+function ReminderSettings() {
+  const [enabled, setEnabled] = useSetting("reminders.enabled");
+  const [time, setTime] = useSetting("reminders.time");
+  const [denied, setDenied] = useState(false);
+  return (
+    <div className="mb-4">
+      <div className="flex items-center gap-3">
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={async (e) => {
+              const on = e.target.checked;
+              if (on && !(await desktop.allowNotifications())) return setDenied(true);
+              setDenied(false);
+              setEnabled(on);
+            }}
+          />
+          <span>Remind me to write at</span>
+        </label>
+        <input
+          type="time"
+          aria-label="Reminder time"
+          className={`${inputBase} w-32`}
+          value={time}
+          disabled={!enabled}
+          onChange={(e) => e.target.value && setTime(e.target.value)}
+        />
+      </div>
+      <p className="mt-1 text-sm text-stone-500">
+        Only on days you haven't written yet, while Graphien is running or in the tray.
+      </p>
+      {denied && (
+        <p className="text-sm text-red-600">
+          Notifications are blocked for Graphien. Allow them in your system settings.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LaunchAtLogin() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    desktop.launchAtLogin.get().then(setOn, () => setOn(false));
+  }, []);
+  return (
+    <div className="mb-4">
+      <label className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          checked={!!on}
+          disabled={on === null}
+          onChange={async (e) => {
+            const next = e.target.checked;
+            try {
+              await desktop.launchAtLogin.set(next);
+              setOn(await desktop.launchAtLogin.get());
+              setError(null);
+            } catch (err) {
+              setError(String(err));
+            }
+          }}
+        />
+        <span>Start Graphien in the tray when I log in</span>
+      </label>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}
+
 export function DesktopSection() {
   const [closeToTray, setCloseToTray] = useSetting("app.closeToTray");
   const [dir, setDir] = useState<string | null>(null);
@@ -52,6 +124,8 @@ export function DesktopSection() {
         />
         <span>Closing the window keeps Graphien in the tray</span>
       </label>
+      <LaunchAtLogin />
+      <ReminderSettings />
 
       <ShortcutInput
         id="showShortcut"

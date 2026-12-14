@@ -36,6 +36,12 @@ pub fn run() {
                 .with_handler(desktop::on_shortcut)
                 .build(),
         )
+        // Launch at login starts hidden in the tray (see HIDDEN_ARG).
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![desktop::HIDDEN_ARG]),
+        ))
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
@@ -47,6 +53,9 @@ pub fn run() {
         .manage(desktop::DesktopState::default())
         .setup(|app| {
             desktop::setup_tray(app)?;
+            if std::env::args().any(|a| a == desktop::HIDDEN_ARG) {
+                desktop::hide_main(app.handle());
+            }
             Ok(())
         })
         .on_window_event(desktop::on_window_event)

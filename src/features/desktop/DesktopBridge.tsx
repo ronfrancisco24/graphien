@@ -6,6 +6,7 @@ import { localDateKey } from "../../lib/dates";
 import { useSetting } from "../settings/useSetting";
 import { useProgressData } from "../goals/useProgressData";
 import { setShortcutError } from "./shortcutError";
+import { useDailyReminder } from "./useDailyReminder";
 
 /** Connects the app to the tray, window and shortcuts. Renders nothing; desktop only. */
 export function DesktopBridge() {
@@ -18,6 +19,7 @@ function Bridge() {
   const [showShortcut] = useSetting("app.showShortcut");
   const [sessionShortcut] = useSetting("app.sessionShortcut");
   const progress = useProgressData();
+  useDailyReminder();
 
   useEffect(() => {
     let stop: (() => void) | undefined;

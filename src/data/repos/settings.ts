@@ -42,6 +42,11 @@ export interface Settings {
   "app.showShortcut": string;
   /** Global shortcut that opens a new session. "" = none. */
   "app.sessionShortcut": string;
+  "reminders.enabled": boolean;
+  /** Local time, "HH:MM". */
+  "reminders.time": string;
+  /** Date key of the last day the reminder was handled (sent or not needed). */
+  "reminders.lastHandled": string;
   /** Modes left out of daily suggestions. */
   "modes.excluded": string[];
   "session.presets": SessionPreset[];
@@ -63,6 +68,9 @@ export const DEFAULT_SETTINGS: Settings = {
   "app.closeToTray": true,
   "app.showShortcut": "Ctrl+Alt+G",
   "app.sessionShortcut": "",
+  "reminders.enabled": false,
+  "reminders.time": "19:00",
+  "reminders.lastHandled": "",
   "modes.excluded": [],
   "session.presets": [],
 };
