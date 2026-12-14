@@ -1,3 +1,4 @@
+import { addressedStatements } from "./feedback";
 import { getDb, type Statement } from "../db";
 import type { Piece, Revision } from "../types";
 import { countWords } from "../../lib/wordCount";
@@ -194,12 +195,13 @@ export async function createPiece(input: NewPiece): Promise<Piece> {
 export async function addRevision(
   pieceId: string,
   body: string,
-  opts: { note?: string; sessionId?: string } = {},
+  opts: { note?: string; sessionId?: string; addressesFeedbackIds?: string[] } = {},
 ): Promise<Revision> {
   const db = await getDb();
   const revisionId = crypto.randomUUID();
   await db.batch([
     ...newRevisionStatements(pieceId, revisionId, body, new Date().toISOString(), opts),
+    ...addressedStatements(opts.addressesFeedbackIds ?? [], revisionId),
     { sql: `DELETE FROM drafts WHERE id = $1`, params: [`edit:${pieceId}`] },
   ]);
   const rev = await getRevision(revisionId);

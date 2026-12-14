@@ -1,6 +1,7 @@
 import { getDb, type Statement } from "../db";
 import type { Draft, Reflection, Session, SessionConstraint } from "../types";
 import { newPieceStatements, newRevisionStatements } from "./pieces";
+import { addressedStatements } from "./feedback";
 import { usageStatements, type UsageResult } from "./vocab";
 import { countWords } from "../../lib/wordCount";
 import { progress } from "../../lib/sessionClock";
@@ -47,7 +48,14 @@ export interface FinishResult {
  */
 export async function finishSession(
   draft: Draft,
-  opts: { title: string; reflection: Reflection; vocab?: UsageResult[]; now?: Date },
+  opts: {
+    title: string;
+    reflection: Reflection;
+    vocab?: UsageResult[];
+    /** Revise sessions: feedback items this revision addresses. */
+    addressesFeedbackIds?: string[];
+    now?: Date;
+  },
 ): Promise<FinishResult> {
   const db = await getDb();
   const now = (opts.now ?? new Date()).toISOString();
@@ -88,7 +96,10 @@ export async function finishSession(
   });
 
   if (setup.kind === "revise") {
-    stmts.push(...newRevisionStatements(pieceId, revisionId, draft.body, now, { sessionId }));
+    stmts.push(
+      ...newRevisionStatements(pieceId, revisionId, draft.body, now, { sessionId }),
+      ...addressedStatements(opts.addressesFeedbackIds ?? [], revisionId),
+    );
   } else {
     stmts.push(
       ...newPieceStatements(

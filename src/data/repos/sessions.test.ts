@@ -126,3 +126,23 @@ describe("finishSession with vocabulary", () => {
     expect(after).toMatchObject({ usageCount: 1, status: "practicing", intervalDays: 3 });
   });
 });
+
+describe("finishSession for a revise session", () => {
+  it("marks the chosen feedback items addressed by the new revision", async () => {
+    const { createPiece } = await import("./pieces");
+    const { addFeedback, listFeedback } = await import("./feedback");
+    const piece = await createPiece({ title: "P", modeId: "essay", body: "one" });
+    const item = await addFeedback({ pieceId: piece.id, source: "self", text: "tighten" });
+    const d = draft({ body: "one, tighter" });
+    d.setup = { ...d.setup, kind: "revise", pieceId: piece.id };
+    const result = await finishSession(d, {
+      title: "P",
+      reflection: { checklist: {} },
+      addressesFeedbackIds: [item.id],
+    });
+    expect((await listFeedback(piece.id))[0]).toMatchObject({
+      status: "addressed",
+      addressedInRevisionId: result.revisionId,
+    });
+  });
+});
