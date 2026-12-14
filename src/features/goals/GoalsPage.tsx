@@ -1,4 +1,5 @@
 import { Heatmap } from "./Heatmap";
+import { GoalsSection } from "./GoalsSection";
 import { useProgressData } from "./useProgressData";
 import { useSetting } from "../settings/useSetting";
 import { inputClass } from "../../components/ui";
@@ -10,6 +11,7 @@ export function GoalsPage() {
   return (
     <section className="mx-auto max-w-3xl p-8">
       <h1 className="mb-6 font-serif text-2xl font-semibold">Goals</h1>
+      <GoalsSection />
       {data && (
         <>
           <dl className="mb-8 grid grid-cols-3 gap-4">
@@ -48,9 +50,6 @@ export function GoalsPage() {
       </label>
       <p className="mt-1 text-sm text-stone-500">
         Missed days forgiven in any 7 days before your streak resets.
-      </p>
-      <p className="mt-8 text-sm text-stone-500">
-        Word, session and project goals arrive in Phase 2.
       </p>
     </section>
   );
