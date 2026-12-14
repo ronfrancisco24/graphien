@@ -1,4 +1,15 @@
 import { getDb } from "../db";
+import type { SessionConstraint } from "../types";
+
+/** A saved session setup, e.g. "Morning pages: Journal, 15 min". */
+export interface SessionPreset {
+  id: string;
+  name: string;
+  modeId: string;
+  constraint: SessionConstraint;
+  strict: boolean;
+  styleLessonId?: string;
+}
 
 /** Typed settings keys and defaults. See docs/data-model.md "Settings". */
 export type Theme = "system" | "light" | "dark" | "sepia";
@@ -33,6 +44,7 @@ export interface Settings {
   "app.sessionShortcut": string;
   /** Modes left out of daily suggestions. */
   "modes.excluded": string[];
+  "session.presets": SessionPreset[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "app.showShortcut": "Ctrl+Alt+G",
   "app.sessionShortcut": "",
   "modes.excluded": [],
+  "session.presets": [],
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {

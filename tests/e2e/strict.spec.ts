@@ -7,7 +7,7 @@ test("strict mode blocks deleting (vim operators and Backspace) and finishing ea
   await page.getByLabel("Vim mode").check();
   await page.getByRole("link", { name: "Today" }).click();
   await page.getByText("Journal", { exact: true }).click();
-  await page.getByLabel("Words", { exact: true }).check();
+  await page.getByRole("radio", { name: "Words" }).check();
   await page.locator("#words").fill("5");
   await page.getByLabel("Strict mode").check();
   await page.getByRole("button", { name: "Start writing" }).click();

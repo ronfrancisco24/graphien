@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 import { listPieces } from "../../data/repos/pieces";
 import { listProjects, type Project } from "../../data/repos/projects";
 import { listWords, wordsDue, type VocabWord } from "../../data/repos/vocab";
+import { addReading, type ReadingType } from "../../data/repos/reading";
+import type { SessionPreset } from "../../data/repos/settings";
+import type { ConstraintType, Piece, SessionConstraint, SessionSetup } from "../../data/types";
+import { LESSONS } from "../../content/lessons";
+import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
+import { Button, Field, inputBase, inputClass } from "../../components/ui";
+import { useSetting } from "../settings/useSetting";
 
 const MAX_VOCAB = 5;
-import { LESSONS } from "../../content/lessons";
-import { addReading, type ReadingType } from "../../data/repos/reading";
 
 /** The reading-log type for a mode's model texts. */
 const MODEL_TEXT_TYPE: Record<string, ReadingType> = {
@@ -16,11 +21,6 @@ const MODEL_TEXT_TYPE: Record<string, ReadingType> = {
   technical: "article",
   chapter: "book",
 };
-import type { Piece } from "../../data/types";
-import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
-import type { ConstraintType, SessionSetup } from "../../data/types";
-import { Button, Field, inputBase, inputClass } from "../../components/ui";
-
 const MINUTE_PRESETS = [5, 10, 15, 25, 45, 60];
 const WORD_PRESETS = [150, 300, 500, 750, 1000];
 
@@ -50,6 +50,8 @@ export function SessionSetupForm({
   const [words, setWords] = useState(mode.defaultWords);
   const [endWhen, setEndWhen] = useState<"first" | "all">("first");
   const [strict, setStrict] = useState(false);
+  const [presets, setPresets] = useSetting("session.presets");
+  const [presetName, setPresetName] = useState<string | null>(null);
   const [sourcePieceId, setSourcePieceId] = useState("");
   const [projectId, setProjectId] = useState(initialProjectId);
   const [lessonId, setLessonId] = useState(initialLessonId);
@@ -105,9 +107,44 @@ export function SessionSetupForm({
     choosePrompt(pickPrompt(next));
   }
 
+  function applyPreset(p: SessionPreset) {
+    const next = getMode(p.modeId);
+    if (next) chooseMode(next);
+    setType(p.constraint.type);
+    if (p.constraint.minutes) setMinutes(p.constraint.minutes);
+    if (p.constraint.words) setWords(p.constraint.words);
+    setEndWhen(p.constraint.endWhen ?? "first");
+    setStrict(p.strict);
+    setLessonId(p.styleLessonId ?? "");
+  }
+
+  function savePreset() {
+    const name = presetName?.trim();
+    if (!name) return;
+    const preset: SessionPreset = {
+      id: crypto.randomUUID(),
+      name,
+      modeId: mode.id,
+      constraint: constraint(),
+      strict,
+      ...(lessonId ? { styleLessonId: lessonId } : {}),
+    };
+    setPresets([...presets.filter((p) => p.name !== name), preset]);
+    setPresetName(null);
+  }
+
   const promptText = customPrompt ?? prompt.text;
   const usesTime = type === "time" || type === "both";
   const usesWords = type === "words" || type === "both";
+
+  function constraint(): SessionConstraint {
+    return {
+      type,
+      ...(usesTime ? { minutes } : {}),
+      ...(usesWords ? { words } : {}),
+      ...(type === "both" ? { endWhen } : {}),
+    };
+  }
 
   function start(e: React.FormEvent) {
     e.preventDefault();
@@ -119,12 +156,7 @@ export function SessionSetupForm({
       promptText: promptText.trim(),
       audience: audience.trim(),
       purpose: purpose.trim(),
-      constraint: {
-        type,
-        ...(usesTime ? { minutes } : {}),
-        ...(usesWords ? { words } : {}),
-        ...(type === "both" ? { endWhen } : {}),
-      },
+      constraint: constraint(),
       strict,
       ...(isRewrite ? { sourcePieceId } : {}),
       ...(projectId ? { projectId } : {}),
@@ -136,6 +168,34 @@ export function SessionSetupForm({
   return (
     <form onSubmit={start} className="mx-auto max-w-2xl p-8" aria-label="Session setup">
       <h1 className="mb-6 font-serif text-2xl font-semibold">What will you write today?</h1>
+
+      {presets.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label="Presets">
+          <span className="text-sm font-medium">Presets</span>
+          {presets.map((p) => (
+            <span
+              key={p.id}
+              className="flex items-center rounded border border-stone-300 dark:border-stone-700"
+            >
+              <button
+                type="button"
+                className="px-2 py-1 text-sm hover:bg-stone-100 dark:hover:bg-stone-800"
+                onClick={() => applyPreset(p)}
+              >
+                {p.name}
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete preset ${p.name}`}
+                className="px-1.5 text-stone-400 hover:text-stone-800 dark:hover:text-stone-200"
+                onClick={() => setPresets(presets.filter((x) => x.id !== p.id))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       <fieldset className="mb-6">
         <legend className="mb-2 text-sm font-medium">Practice mode</legend>
@@ -453,6 +513,34 @@ export function SessionSetupForm({
       >
         Start writing
       </Button>
+      {presetName === null ? (
+        <Button className="ml-2" onClick={() => setPresetName("")}>
+          Save as preset
+        </Button>
+      ) : (
+        <span className="ml-2 inline-flex items-center gap-2">
+          <input
+            aria-label="Preset name"
+            placeholder="e.g. Morning pages"
+            className={`${inputBase} w-48`}
+            value={presetName}
+            autoFocus
+            onChange={(e) => setPresetName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                savePreset();
+              }
+            }}
+          />
+          <Button onClick={savePreset} disabled={!presetName.trim()}>
+            Save preset
+          </Button>
+          <Button variant="ghost" onClick={() => setPresetName(null)}>
+            Cancel
+          </Button>
+        </span>
+      )}
     </form>
   );
 }
