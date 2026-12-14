@@ -1,8 +1,11 @@
 import { Heatmap } from "./Heatmap";
 import { GoalsSection } from "./GoalsSection";
+import { StatsSection } from "./StatsSection";
 import { useProgressData } from "./useProgressData";
 import { useSetting } from "../settings/useSetting";
-import { inputClass } from "../../components/ui";
+import { inputBase } from "../../components/ui";
+
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
 export function GoalsPage() {
   const data = useProgressData();
@@ -16,8 +19,8 @@ export function GoalsPage() {
         <>
           <dl className="mb-8 grid grid-cols-3 gap-4">
             {[
-              ["Current streak", `${data.streak.current} days`],
-              ["Best streak", `${data.streak.best} days`],
+              ["Current streak", days(data.streak.current)],
+              ["Best streak", days(data.streak.best)],
               ["Total words", [...data.byDay.values()].reduce((a, b) => a + b, 0).toLocaleString()],
             ].map(([label, value]) => (
               <div
@@ -32,9 +35,10 @@ export function GoalsPage() {
           <h2 className="mb-2 text-sm font-semibold tracking-wide text-stone-500 uppercase">
             Last year
           </h2>
-          <div className="mb-8 overflow-x-auto">
+          <div className="mb-8">
             <Heatmap wordsByDay={data.byDay} today={data.today} weeks={53} />
           </div>
+          <StatsSection />
         </>
       )}
       <label className="flex items-center gap-3 text-sm">
@@ -43,7 +47,7 @@ export function GoalsPage() {
           type="number"
           min={0}
           max={3}
-          className={`${inputClass} w-20`}
+          className={`${inputBase} w-20`}
           value={grace}
           onChange={(e) => setGrace(Math.min(3, Math.max(0, Number(e.target.value) || 0)))}
         />

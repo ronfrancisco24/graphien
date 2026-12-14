@@ -26,6 +26,9 @@ test("goals show progress from today's writing", async ({ page }) => {
       .getByTestId("goal-progress"),
   ).toHaveText("1 / 2");
 
+  await expect(page.getByTestId("stats")).toContainText("Sessions1");
+  await expect(page.getByTestId("mode-distribution")).toContainText("Journal");
+
   await page.getByRole("button", { name: "Remove goal: Write 5 words today" }).click();
   await expect(words).toHaveCount(0);
 });

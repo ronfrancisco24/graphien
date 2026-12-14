@@ -8,7 +8,7 @@ import {
   type GoalPeriod,
   type GoalType,
 } from "../../lib/goals";
-import { Button, Field, inputClass } from "../../components/ui";
+import { Button, Field, inputBase, inputClass } from "../../components/ui";
 import { ProgressBar } from "../../components/ProgressBar";
 
 const TYPES: Record<GoalType, string> = {
@@ -149,7 +149,7 @@ export function GoalsSection() {
                 id="goal-target"
                 type="number"
                 min={1}
-                className={`${inputClass} w-28`}
+                className={`${inputBase} w-28`}
                 value={form.target}
                 onChange={(e) => setForm({ ...form, target: e.target.value })}
               />
