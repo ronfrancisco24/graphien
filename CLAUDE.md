@@ -10,7 +10,7 @@ The product is built around twelve writing-improvement principles (read regularl
 
 ## Status
 
-Phases 0 and 1 are done: the daily session loop, library with revisions, vim editor, streaks, backup/export, themes, and the desktop tray/hotkeys/backups. Next is Phase 2 (`docs/roadmap.md`). The plan lives in `docs/`:
+Phases 0–2 are done: the daily session loop, library with revisions and diffs, vim editor (with strict mode), streaks, backup/export, themes, desktop tray/hotkeys/backups/reminders/autostart, all 12 modes with a rotation scheduler, projects, vocabulary practice with spaced review, style lessons and checks, feedback items and sharing, the reading log, goals and stats, and session presets. Next is Phase 3 (`docs/roadmap.md`). The plan lives in `docs/`:
 
 | Doc | Purpose |
 |---|---|
@@ -32,15 +32,15 @@ Read the relevant doc before implementing a feature. If an implementation must d
 - **Vitest** + **React Testing Library** for tests; **Playwright** for a few end-to-end flows
 - Optional, later: Claude API for AI feedback (opt-in, user-supplied API key)
 
-## Commands (once scaffolded)
+## Commands
 
 ```bash
 npm install          # install dependencies
 npm run tauri dev    # run the desktop app with hot reload
 npm run tauri build  # build installers into src-tauri/target/release/bundle/
-npm run dev          # frontend only in a browser (no Tauri APIs; data layer uses a mock)
+npm run dev          # frontend only in a browser (no Tauri APIs; in-memory SQLite, reset on reload)
 npm run test         # unit tests (Vitest)
-npm run test:e2e     # end-to-end tests (Playwright)
+npm run test:e2e     # end-to-end tests (Playwright; starts its own dev server on :1420)
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
 cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests

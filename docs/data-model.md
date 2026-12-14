@@ -131,7 +131,15 @@ Groups pieces, e.g. chapters of a book.
 Progress is **derived** from sessions, revisions and pieces at read time, not stored.
 
 ### Settings
-Key–value rows. Keys: default mode and constraint, grace days per week, theme, editor font/width, **`editor.vim`** (boolean), **`editor.relativeLineNumbers`** (boolean), **`editor.vimrc`** (text: user key mappings), **`app.globalShortcut`**, **`app.closeToTray`**, **`app.launchAtLogin`**, **`reminder.time`** / **`reminder.enabled`**, AI feedback config (`enabled`, `model`; the API key lives in the OS keychain, not here), last backup date.
+Key–value rows, values stored as JSON. The typed list of keys and defaults is `Settings` in [`src/data/repos/settings.ts`](../src/data/repos/settings.ts):
+
+- Appearance and editor: `appearance.theme`, `editor.font`, `editor.width`, `editor.fontSize`, **`editor.vim`**, `editor.vimDisplayLines`, `editor.relativeNumbers`, **`editor.vimrc`** (user key mappings)
+- Sessions: `session.lastModeId`, `session.chime`, **`session.presets`** (saved setups: name, mode, constraint, strict, style focus), `modes.excluded` (modes the scheduler skips)
+- Goals: `goals.graceDaysPerWeek`
+- Desktop: `app.closeToTray`, `app.showShortcut`, `app.sessionShortcut`, `reminders.enabled`, `reminders.time` (`HH:MM`), `reminders.lastHandled` (date key)
+- Data: `data.lastBackupAt`
+
+Launch at login is not a setting: the OS autostart entry is the source of truth. AI feedback config (Phase 3) will add `ai.*` keys; the API key will live in the OS keychain, and `ai.apiKey` is never exported in backups.
 
 ## Relationships
 

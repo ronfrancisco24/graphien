@@ -7,7 +7,7 @@ Each phase ends with something usable every day. Feature details are in `feature
 - Tauri 2 + Vite + React + TS (strict), Tailwind, ESLint, Prettier, Vitest, Playwright
 - SQLite via `tauri-plugin-sql`, migration 001, repo layer skeleton
 - CodeMirror 6 editor component with vim extension wired in
-- App shell: nav (Today, Library, Vocabulary, Reading, Goals, Settings)
+- App shell: nav (Today, Library, Vocabulary, Reading, Lessons, Goals, Settings)
 
 **Done when:** `npm run tauri dev` opens a native window; `test`, `lint` and `typecheck` pass; `npm run tauri build` produces an AppImage/.deb on Linux.
 
@@ -25,7 +25,7 @@ Each phase ends with something usable every day. Feature details are in `feature
 
 **Done when:** the user can launch Graphien from a hotkey, write daily for a week (with or without vim), find any piece, edit it, and see both the original and the edit kept.
 
-## Phase 2: v1, range and revision
+## Phase 2: v1, range and revision (done)
 
 - All 12 practice modes, structure hints, model-text links
 - Mode rotation scheduler + weekly Revise suggestion
