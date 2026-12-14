@@ -1,5 +1,6 @@
 mod db;
 mod desktop;
+mod mirror;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -68,6 +69,8 @@ pub fn run() {
             desktop::get_data_dir,
             desktop::open_data_dir,
             desktop::daily_backup,
+            mirror::mirror_write,
+            mirror::mirror_remove,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Graphien");
