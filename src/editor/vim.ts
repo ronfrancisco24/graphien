@@ -4,12 +4,12 @@ import { Vim } from "@replit/codemirror-vim";
 export interface EditorCommands {
   /** :w */
   save?: () => void | Promise<void>;
-  /** :wq / :x */
-  finish?: () => void;
+  /** :wq / :x (a string refuses, with the reason) */
+  finish?: () => void | string;
   /** :q */
   quit?: () => void;
-  /** :pause */
-  pause?: () => void;
+  /** :pause (a string refuses, with the reason) */
+  pause?: () => void | string;
   /** :resume */
   resume?: () => void;
   /** :wc: text to show in the status bar */
@@ -51,6 +51,8 @@ function command(run: (t: Target) => void, unavailable = "Not available here") {
 function call(t: Target, fn: (() => unknown) | undefined, done?: string) {
   if (!fn) return t.notify("Not available here");
   const result = fn();
+  // A command can refuse with a reason (e.g. strict mode before the target).
+  if (typeof result === "string") return t.notify(result);
   if (done) Promise.resolve(result).then(() => t.notify(done));
 }
 

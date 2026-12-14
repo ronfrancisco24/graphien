@@ -203,7 +203,7 @@ For fast movement between characters, words and sentences without the mouse. Bui
   | `:set rnu` / `:set nornu` | Relative line numbers on/off |
 
 - **User mappings**: a small "vimrc" text box in Settings accepts `map`, `nmap`, `imap`, `noremap` lines, e.g. `imap jk <Esc>`. They are applied on editor load.
-- **Strict mode interaction**: in strict (no-deleting) sessions, deleting operators (`d`, `c`, `x`, `s`, `X`, `D`, `C`) and Backspace are blocked and show a brief notice. Motions still work.
+- **Strict mode interaction**: in strict (no-deleting) sessions, deleting operators (`d`, `c`, `x`, `s`, `X`, `D`, `C`) and Backspace are blocked and show a brief notice. Motions still work. Change operators (`c`, `s`, `C`) delete nothing but still enter insert mode, since typing is allowed. The editor enforces this with one filter that rejects any change removing text, so cut, typing over a selection and undoing typed text are blocked too. `:wq` and `:pause` explain why they are refused.
 - **Conflicts**: while vim mode is on, the app never captures `Esc`, `Ctrl+r`, `Ctrl+v` or `Ctrl+o`. App shortcuts use `Ctrl+Alt+…`.
 
 ---

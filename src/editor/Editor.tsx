@@ -7,6 +7,7 @@ import { getCM, vim } from "@replit/codemirror-vim";
 import { countWords } from "../lib/wordCount";
 import { highlightWords as highlightWordsExt } from "./highlightWords";
 import { issueMarks, setIssueMarks, type IssueMark } from "./issueMarks";
+import { noDeleting as noDeletingExt, STRICT_NOTICE } from "./noDeleting";
 import {
   applyVimMappings,
   bindVimTarget,
@@ -44,6 +45,8 @@ export interface EditorProps {
   /** Style-check issues to underline (null clears them). */
   issues?: IssueMark[] | null;
   handleRef?: React.RefObject<EditorHandle | null>;
+  /** Strict mode: text can be added but not deleted. */
+  noDeleting?: boolean;
 }
 
 /** Relative line-number gutter; rebuilt when the cursor moves to another line. */
@@ -75,12 +78,14 @@ export function Editor({
   highlightWords = [],
   issues = null,
   handleRef,
+  noDeleting = false,
 }: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const docRef = useRef(initialValue);
   const gutter = useRef(new Compartment());
   const highlights = useRef(new Compartment());
+  const strict = useRef(new Compartment());
   const highlightKey = highlightWords.join("\u0000");
   const callbacks = useRef({
     onChange,
@@ -117,6 +122,7 @@ export function Editor({
           gutter.current.of([]),
           highlights.current.of([]),
           issueMarks,
+          strict.current.of([]),
           EditorView.contentAttributes.of({ "aria-label": "Writing area" }),
           EditorView.domEventHandlers({ blur: () => void callbacks.current.onBlur?.() }),
           ...(placeholder ? [cmPlaceholder(placeholder)] : []),
@@ -175,6 +181,14 @@ export function Editor({
       effects: gutter.current.reconfigure(relativeNumbers ? relativeGutter() : []),
     });
   }, [relativeNumbers, vimEnabled]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: strict.current.reconfigure(
+        noDeleting ? noDeletingExt(() => queueMicrotask(() => setMessage(STRICT_NOTICE))) : [],
+      ),
+    });
+  }, [noDeleting, vimEnabled]);
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: setIssueMarks.of(issues ?? []) });

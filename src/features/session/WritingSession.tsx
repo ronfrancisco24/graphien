@@ -130,6 +130,9 @@ export function WritingSession({
     return new Set(vocabWords.filter((w) => found.get(w)!.length > 0));
   }, [body, vocabWords]);
   const p = progress(setup.constraint, activeSeconds, words);
+  // Strict mode: no pausing, and no finishing before the target (docs/features.md §1).
+  const canFinish = !setup.strict || setup.constraint.type === "open" || p.complete;
+  const strictFinish = "Strict mode: keep writing until the target.";
   const wasComplete = useRef(p.complete);
 
   // Latest values for saving from timers and event handlers.
@@ -213,7 +216,7 @@ export function WritingSession({
       save: async () => {
         await persist();
       },
-      finish: () => void finish(),
+      finish: () => (canFinish ? void finish() : strictFinish),
       quit: () => void leave(),
       vocab: () => {
         setSidebar(true);
@@ -223,14 +226,24 @@ export function WritingSession({
         setSidebar(true);
         runStyle();
       },
-      pause: () => setPaused(true),
+      pause: () => (setup.strict ? "Strict mode: no pausing." : setPaused(true)),
       resume: () => setPaused(false),
       info: () => {
         const target = p.wordsRemaining !== null ? ` · ${p.wordsRemaining} to go` : "";
         return `${words} words${target} · ${remainingText}`;
       },
     }),
-    [persist, finish, leave, words, p.wordsRemaining, remainingText, runStyle],
+    [
+      persist,
+      finish,
+      leave,
+      words,
+      p.wordsRemaining,
+      remainingText,
+      runStyle,
+      canFinish,
+      setup.strict,
+    ],
   );
 
   const status = (
@@ -259,9 +272,18 @@ export function WritingSession({
         <p className="min-w-0 flex-1 truncate font-serif" title={setup.promptText}>
           {setup.promptText}
         </p>
-        <Button variant="ghost" onClick={() => setPaused((v) => !v)}>
-          {paused ? "Resume" : "Pause"}
-        </Button>
+        {setup.strict ? (
+          <span
+            className="rounded bg-stone-200 px-2 py-0.5 text-xs dark:bg-stone-800"
+            title="No deleting, no pausing, no finishing early"
+          >
+            strict
+          </span>
+        ) : (
+          <Button variant="ghost" onClick={() => setPaused((v) => !v)}>
+            {paused ? "Resume" : "Pause"}
+          </Button>
+        )}
         <Button variant="ghost" onClick={() => setTimerHidden((v) => !v)}>
           {timerHidden ? "Show timer" : "Hide timer"}
         </Button>
@@ -271,7 +293,12 @@ export function WritingSession({
         <Button variant="ghost" onClick={() => void leave()} title="Keeps your draft for later">
           Leave
         </Button>
-        <Button variant="primary" onClick={() => void finish()}>
+        <Button
+          variant="primary"
+          disabled={!canFinish}
+          title={canFinish ? undefined : strictFinish}
+          onClick={() => void finish()}
+        >
           Finish
         </Button>
       </header>
@@ -305,6 +332,7 @@ export function WritingSession({
             onChange={setBody}
             onBlur={() => void persist()}
             highlightWords={vocabWords}
+            noDeleting={setup.strict}
             issues={style.issues}
             handleRef={style.editor}
             status={status}

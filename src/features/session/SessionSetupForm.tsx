@@ -49,6 +49,7 @@ export function SessionSetupForm({
   const [minutes, setMinutes] = useState(mode.defaultMinutes);
   const [words, setWords] = useState(mode.defaultWords);
   const [endWhen, setEndWhen] = useState<"first" | "all">("first");
+  const [strict, setStrict] = useState(false);
   const [sourcePieceId, setSourcePieceId] = useState("");
   const [projectId, setProjectId] = useState(initialProjectId);
   const [lessonId, setLessonId] = useState(initialLessonId);
@@ -124,7 +125,7 @@ export function SessionSetupForm({
         ...(usesWords ? { words } : {}),
         ...(type === "both" ? { endWhen } : {}),
       },
-      strict: false,
+      strict,
       ...(isRewrite ? { sourcePieceId } : {}),
       ...(projectId ? { projectId } : {}),
       ...(lessonId ? { styleLessonId: lessonId } : {}),
@@ -429,6 +430,21 @@ export function SessionSetupForm({
           </Field>
         )}
       </div>
+
+      <label className="mb-6 flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={strict}
+          onChange={(e) => setStrict(e.target.checked)}
+        />
+        <span>
+          Strict mode
+          <span className="block text-stone-500">
+            Free-writing: no deleting, no pausing, and no finishing before the target.
+          </span>
+        </span>
+      </label>
 
       <Button
         type="submit"
