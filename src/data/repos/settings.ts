@@ -28,6 +28,8 @@ export interface Settings {
   "editor.relativeNumbers": boolean;
   /** User vim mappings (map / nmap / imap / vmap / noremap lines). */
   "editor.vimrc": string;
+  "editor.focusMode": boolean;
+  "editor.typewriter": boolean;
   /** Mode chosen for the last session, preselected next time. */
   "session.lastModeId": string;
   /** Chime when the time or word target is reached. */
@@ -61,6 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   "editor.vimDisplayLines": true,
   "editor.relativeNumbers": false,
   "editor.vimrc": "",
+  "editor.focusMode": false,
+  "editor.typewriter": false,
   "session.lastModeId": "journal",
   "session.chime": true,
   "goals.graceDaysPerWeek": 1,

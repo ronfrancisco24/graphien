@@ -25,7 +25,11 @@ interface Target {
   notify: (message: string) => void;
   setRelativeNumbers: (on: boolean) => void;
   relativeNumbers: () => boolean;
+  /** :focus and :typewriter */
+  toggle: (option: EditorToggle) => void;
 }
+
+export type EditorToggle = "focus" | "typewriter";
 
 // Vim's ex commands are global, so they act on whichever editor mounted last.
 let target: Target | null = null;
@@ -107,6 +111,16 @@ export function registerVimCommands(): void {
     "wc",
     "wc",
     command((t) => t.notify(t.commands.info ? t.commands.info() : "Not available here")),
+  );
+  Vim.defineEx(
+    "focus",
+    "foc",
+    command((t) => t.toggle("focus")),
+  );
+  Vim.defineEx(
+    "typewriter",
+    "ty",
+    command((t) => t.toggle("typewriter")),
   );
   Vim.defineOption("relativenumber", false, "boolean", ["rnu"], (value?: boolean) => {
     if (value === undefined) return target?.relativeNumbers() ?? false;

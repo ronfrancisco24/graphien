@@ -8,12 +8,14 @@ import { countWords } from "../lib/wordCount";
 import { highlightWords as highlightWordsExt } from "./highlightWords";
 import { issueMarks, setIssueMarks, type IssueMark } from "./issueMarks";
 import { noDeleting as noDeletingExt, STRICT_NOTICE } from "./noDeleting";
+import { focusMode as focusModeExt, typewriter as typewriterExt } from "./focus";
 import {
   applyVimMappings,
   bindVimTarget,
   parseVimrc,
   registerVimCommands,
   type EditorCommands,
+  type EditorToggle,
 } from "./vim";
 
 export type { EditorCommands } from "./vim";
@@ -47,6 +49,12 @@ export interface EditorProps {
   handleRef?: React.RefObject<EditorHandle | null>;
   /** Strict mode: text can be added but not deleted. */
   noDeleting?: boolean;
+  /** Dim all but the current paragraph. */
+  focusMode?: boolean;
+  /** Keep the cursor's line in the middle. */
+  typewriter?: boolean;
+  /** :focus / :typewriter in vim. */
+  onToggle?: (option: EditorToggle) => void;
 }
 
 /** Relative line-number gutter; rebuilt when the cursor moves to another line. */
@@ -79,6 +87,9 @@ export function Editor({
   issues = null,
   handleRef,
   noDeleting = false,
+  focusMode = false,
+  typewriter = false,
+  onToggle,
 }: EditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -86,6 +97,8 @@ export function Editor({
   const gutter = useRef(new Compartment());
   const highlights = useRef(new Compartment());
   const strict = useRef(new Compartment());
+  const focusComp = useRef(new Compartment());
+  const typewriterComp = useRef(new Compartment());
   const highlightKey = highlightWords.join("\u0000");
   const callbacks = useRef({
     onChange,
@@ -93,6 +106,7 @@ export function Editor({
     commands,
     onRelativeNumbersChange,
     relativeNumbers,
+    onToggle,
   });
   const [words, setWords] = useState(() => countWords(initialValue));
   const [mode, setMode] = useState<VimMode>("normal");
@@ -101,7 +115,14 @@ export function Editor({
   const mappingErrors = vimrcParsed.errors;
 
   useEffect(() => {
-    callbacks.current = { onChange, onBlur, commands, onRelativeNumbersChange, relativeNumbers };
+    callbacks.current = {
+      onChange,
+      onBlur,
+      commands,
+      onRelativeNumbersChange,
+      relativeNumbers,
+      onToggle,
+    };
   });
 
   // Rebuild the view when vim is toggled, keeping the current text.
@@ -123,6 +144,8 @@ export function Editor({
           highlights.current.of([]),
           issueMarks,
           strict.current.of([]),
+          focusComp.current.of([]),
+          typewriterComp.current.of([]),
           EditorView.contentAttributes.of({ "aria-label": "Writing area" }),
           EditorView.domEventHandlers({ blur: () => void callbacks.current.onBlur?.() }),
           ...(placeholder ? [cmPlaceholder(placeholder)] : []),
@@ -160,6 +183,7 @@ export function Editor({
         notify: setMessage,
         relativeNumbers: () => callbacks.current.relativeNumbers,
         setRelativeNumbers: (on) => callbacks.current.onRelativeNumbersChange?.(on),
+        toggle: (option) => callbacks.current.onToggle?.(option),
       });
     }
     view.focus();
@@ -181,6 +205,15 @@ export function Editor({
       effects: gutter.current.reconfigure(relativeNumbers ? relativeGutter() : []),
     });
   }, [relativeNumbers, vimEnabled]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: [
+        focusComp.current.reconfigure(focusMode ? focusModeExt() : []),
+        typewriterComp.current.reconfigure(typewriter ? typewriterExt() : []),
+      ],
+    });
+  }, [focusMode, typewriter, vimEnabled]);
 
   useEffect(() => {
     viewRef.current?.dispatch({

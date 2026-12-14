@@ -82,6 +82,8 @@ export function SettingsPage() {
   const [vim, setVim] = useSetting("editor.vim");
   const [displayLines, setDisplayLines] = useSetting("editor.vimDisplayLines");
   const [rnu, setRnu] = useSetting("editor.relativeNumbers");
+  const [focusMode, setFocusMode] = useSetting("editor.focusMode");
+  const [typewriter, setTypewriter] = useSetting("editor.typewriter");
 
   return (
     <div className="mx-auto max-w-2xl p-8">
@@ -111,6 +113,18 @@ export function SettingsPage() {
           disabled={!vim}
         />
         {vim && <VimrcEditor />}
+        <Toggle
+          label="Focus mode"
+          hint="Dims everything but the paragraph you're writing. Also :focus in vim."
+          checked={focusMode}
+          onChange={setFocusMode}
+        />
+        <Toggle
+          label="Typewriter scrolling"
+          hint="Keeps the line you're writing in the middle of the screen. Also :typewriter in vim."
+          checked={typewriter}
+          onChange={setTypewriter}
+        />
       </Section>
       {isTauri() && (
         <Section title="Desktop">

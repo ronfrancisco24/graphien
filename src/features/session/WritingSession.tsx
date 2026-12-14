@@ -8,6 +8,7 @@ import { formatDuration, progress } from "../../lib/sessionClock";
 import { playChime } from "../../lib/chime";
 import { Button } from "../../components/ui";
 import { useSetting } from "../settings/useSetting";
+import { useEditorSettings } from "../settings/useEditorSettings";
 import { registerFlush } from "../../platform/flush";
 import { getPiece, getRevision, listPieces } from "../../data/repos/pieces";
 import { getProject, orderPieces } from "../../data/repos/projects";
@@ -38,10 +39,7 @@ export function WritingSession({
 }) {
   const { setup } = initial;
   const mode = getMode(setup.modeId);
-  const [vim] = useSetting("editor.vim");
-  const [displayLines] = useSetting("editor.vimDisplayLines");
-  const [vimrc] = useSetting("editor.vimrc");
-  const [rnu, setRnu] = useSetting("editor.relativeNumbers");
+  const editorSettings = useEditorSettings();
   const [chime] = useSetting("session.chime");
 
   const [body, setBody] = useState(initial.body);
@@ -322,11 +320,7 @@ export function WritingSession({
         <div className="min-w-0 flex-1">
           <Editor
             initialValue={initial.body}
-            vimEnabled={vim}
-            displayLines={displayLines}
-            vimrc={vimrc}
-            relativeNumbers={rnu}
-            onRelativeNumbersChange={setRnu}
+            {...editorSettings}
             placeholder="Start writing…"
             commands={commands}
             onChange={setBody}
@@ -447,9 +441,10 @@ export function WritingSession({
                 </p>
               </>
             )}
-            {vim && (
+            {editorSettings.vimEnabled && (
               <p className="text-xs text-stone-500">
-                :w save · :wq finish · :q leave · :pause · :resume · :wc · :vocab · :check
+                :w save · :wq finish · :q leave · :pause · :resume · :wc · :vocab · :check · :focus
+                · :typewriter
               </p>
             )}
           </aside>

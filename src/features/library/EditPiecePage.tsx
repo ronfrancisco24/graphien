@@ -14,7 +14,7 @@ import {
 } from "../../data/repos/drafts";
 import type { Piece, Revision } from "../../data/types";
 import { Button, inputClass } from "../../components/ui";
-import { useSetting } from "../settings/useSetting";
+import { useEditorSettings } from "../settings/useEditorSettings";
 import { registerFlush } from "../../platform/flush";
 
 type Loaded = { piece: Piece; current: Revision; draft: EditDraft | null };
@@ -96,10 +96,7 @@ function PieceEditor({
   startBody: string;
 }) {
   const navigate = useNavigate();
-  const [vim] = useSetting("editor.vim");
-  const [displayLines] = useSetting("editor.vimDisplayLines");
-  const [vimrc] = useSetting("editor.vimrc");
-  const [rnu, setRnu] = useSetting("editor.relativeNumbers");
+  const editorSettings = useEditorSettings();
 
   const [body, setBody] = useState(startBody);
   const [note, setNote] = useState("");
@@ -221,11 +218,7 @@ function PieceEditor({
         <div className="min-w-0 flex-1">
           <Editor
             initialValue={startBody}
-            vimEnabled={vim}
-            displayLines={displayLines}
-            vimrc={vimrc}
-            relativeNumbers={rnu}
-            onRelativeNumbersChange={setRnu}
+            {...editorSettings}
             commands={commands}
             onChange={setBody}
             issues={style.issues}
