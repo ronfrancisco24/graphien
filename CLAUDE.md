@@ -10,7 +10,7 @@ The product is built around twelve writing-improvement principles (read regularl
 
 ## Status
 
-Phases 0–2 are done: the daily session loop, library with revisions and diffs, vim editor (with strict mode), streaks, backup/export, themes, desktop tray/hotkeys/backups/reminders/autostart, all 12 modes with a rotation scheduler, projects, vocabulary practice with spaced review, style lessons and checks, feedback items and sharing, the reading log, goals and stats, and session presets. Next is Phase 3 (`docs/roadmap.md`). The plan lives in `docs/`:
+Phases 0–3 are done: the daily session loop, library with revisions and diffs, vim editor (with strict mode), streaks, backup/export, themes, desktop tray/hotkeys/backups/reminders/autostart, all 12 modes with a rotation scheduler, projects, vocabulary practice with spaced review, warm-ups and overused words, style lessons and checks, feedback items, patterns and sharing, the reading log, read-then-write sessions, goals and stats, session presets, focus/typewriter mode, the Markdown mirror, opt-in online features (dictionary lookup, AI feedback with the key in the OS keychain) and signed auto-updates. Only optional sync remains undesigned (`docs/roadmap.md`). The plan lives in `docs/`:
 
 | Doc | Purpose |
 |---|---|

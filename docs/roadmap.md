@@ -41,16 +41,16 @@ Each phase ends with something usable every day. Feature details are in `feature
 
 **Done when:** over a month, the library shows several modes, pieces with multiple revisions, a growing word bank, and goals tracked.
 
-## Phase 3: Later
+## Phase 3: v2, depth (done except sync)
 
-- Opt-in AI feedback via Claude API (user key, preview of what's sent)
-- Feedback patterns ("things to work on")
-- Vocabulary warm-up drills, overused-word detection, dictionary lookup
-- Read-then-write imitation sessions
-- Auto-update; signed builds for Windows/macOS
-- Markdown mirror folder
-- Focus/typewriter mode
-- Optional sync (to be designed)
+- [x] Opt-in AI feedback via Claude API (user key in the OS keychain, preview of what's sent)
+- [x] Feedback patterns ("things to work on")
+- [x] Vocabulary warm-up drills, overused-word detection, dictionary lookup
+- [x] Read-then-write imitation sessions
+- [x] Auto-update and a CI release workflow ([releasing.md](releasing.md)); macOS signing is wired to secrets, Windows signing still needs a certificate
+- [x] Markdown mirror folder
+- [x] Focus/typewriter mode
+- [ ] Optional sync: still to be designed (see open questions). The Markdown mirror into a synced folder covers one-way use today.
 
 ## Open questions
 
