@@ -52,3 +52,21 @@ test("words you lean on across the library", async ({ page }) => {
   await page.getByRole("link", { name: "Vocabulary" }).click();
   await expect(page.getByTestId("overused-words")).toContainText("very 3× in 2 pieces");
 });
+
+test("vocabulary warm-up before the session", async ({ page }) => {
+  await page.goto("/#/vocabulary");
+  await page.getByLabel("Word", { exact: true }).fill("wry");
+  await page.getByRole("button", { name: "Add word", exact: true }).click();
+  await page.getByRole("link", { name: "Today" }).click();
+  await page.getByText("Journal", { exact: true }).click();
+  await page.getByLabel("Open").check();
+  await page.getByRole("button", { name: "Pick words due" }).click();
+  await page.getByLabel("Warm up first").check();
+  await page.getByRole("button", { name: "Start writing" }).click();
+
+  await expect(page.getByRole("heading", { name: "Warm up" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip to the session" })).toBeVisible();
+  await page.getByLabel(/^wry/).fill("She gave a wry smile.");
+  await page.getByRole("button", { name: "Start the session" }).click();
+  await expect(page.getByTestId("vocab-targets")).toContainText("wry");
+});

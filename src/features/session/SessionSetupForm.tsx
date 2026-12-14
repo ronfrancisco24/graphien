@@ -38,7 +38,8 @@ export function SessionSetupForm({
   initialLessonId?: string;
   /** initialModeId is today's suggestion for variety. */
   suggested?: boolean;
-  onStart: (setup: SessionSetup) => void;
+  /** warmUp: do the vocabulary warm-up drill first. */
+  onStart: (setup: SessionSetup, warmUp: boolean) => void;
 }) {
   const [mode, setMode] = useState<PracticeMode>(() => getMode(initialModeId) ?? MODES[0]!);
   const [prompt, setPrompt] = useState(() => pickPrompt(mode));
@@ -59,6 +60,7 @@ export function SessionSetupForm({
   const [projects, setProjects] = useState<Project[]>([]);
   const [bank, setBank] = useState<VocabWord[]>([]);
   const [vocabIds, setVocabIds] = useState<string[]>([]);
+  const [warmUp, setWarmUp] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -149,20 +151,23 @@ export function SessionSetupForm({
   function start(e: React.FormEvent) {
     e.preventDefault();
     if (!promptText.trim() || (isRewrite && !sourcePieceId)) return;
-    onStart({
-      kind: "new",
-      modeId: mode.id,
-      promptId: customPrompt === null ? prompt.id : undefined,
-      promptText: promptText.trim(),
-      audience: audience.trim(),
-      purpose: purpose.trim(),
-      constraint: constraint(),
-      strict,
-      ...(isRewrite ? { sourcePieceId } : {}),
-      ...(projectId ? { projectId } : {}),
-      ...(lessonId ? { styleLessonId: lessonId } : {}),
-      ...(vocabIds.length ? { vocabWordIds: vocabIds } : {}),
-    });
+    onStart(
+      {
+        kind: "new",
+        modeId: mode.id,
+        promptId: customPrompt === null ? prompt.id : undefined,
+        promptText: promptText.trim(),
+        audience: audience.trim(),
+        purpose: purpose.trim(),
+        constraint: constraint(),
+        strict,
+        ...(isRewrite ? { sourcePieceId } : {}),
+        ...(projectId ? { projectId } : {}),
+        ...(lessonId ? { styleLessonId: lessonId } : {}),
+        ...(vocabIds.length ? { vocabWordIds: vocabIds } : {}),
+      },
+      warmUp && vocabIds.length > 0,
+    );
   }
 
   return (
@@ -410,6 +415,12 @@ export function SessionSetupForm({
               Pick words due
             </Button>
           </div>
+        )}
+        {vocabIds.length > 0 && (
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={warmUp} onChange={(e) => setWarmUp(e.target.checked)} />
+            Warm up first: one sentence per word (2 minutes)
+          </label>
         )}
       </fieldset>
 

@@ -15,6 +15,7 @@ import { localDateKey } from "../../lib/dates";
 import { countWords } from "../../lib/wordCount";
 import { Button } from "../../components/ui";
 import { SessionSetupForm } from "../session/SessionSetupForm";
+import { WarmUp } from "../vocabulary/WarmUp";
 import { WritingSession } from "../session/WritingSession";
 import { ReflectionForm } from "../session/ReflectionForm";
 import { useSetting } from "../settings/useSetting";
@@ -31,6 +32,7 @@ type Step =
       projectId?: string;
       lessonId?: string;
     }
+  | { kind: "warmup"; setup: SessionSetup }
   | { kind: "writing"; draft: Draft }
   | { kind: "reflect"; draft: Draft }
   | { kind: "done"; result: FinishResult; words: number; revised: boolean };
@@ -135,6 +137,11 @@ export function TodayPage() {
     setStep({ kind: "writing", draft: d });
   }
 
+  function startOrWarmUp(setup: SessionSetup, warmUp: boolean) {
+    if (warmUp && setup.vocabWordIds?.length) setStep({ kind: "warmup", setup });
+    else void start(setup);
+  }
+
   async function start(setup: SessionSetup) {
     const now = new Date().toISOString();
     const draft: Draft = {
@@ -224,9 +231,13 @@ export function TodayPage() {
             initialProjectId={step.projectId}
             initialLessonId={step.lessonId}
             suggested={!step.projectId}
-            onStart={(s) => void start(s)}
+            onStart={startOrWarmUp}
           />
         </>
+      );
+    case "warmup":
+      return (
+        <WarmUp wordIds={step.setup.vocabWordIds ?? []} onDone={() => void start(step.setup)} />
       );
     case "writing":
       return <WritingSession initial={step.draft} onFinish={onFinish} onLeave={onLeave} />;
