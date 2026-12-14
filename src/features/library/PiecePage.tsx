@@ -13,6 +13,8 @@ import { getMode } from "../../content/modes";
 import { Button, inputClass } from "../../components/ui";
 import { pieceFileName, pieceToMarkdown } from "../../lib/markdown";
 import { RevisionCompare } from "./RevisionCompare";
+import { FeedbackSection } from "../feedback/FeedbackSection";
+import { SharePanel } from "../feedback/SharePanel";
 import { assignPieceToProject, listProjects, type Project } from "../../data/repos/projects";
 import { saveTextFile } from "../../platform/files";
 
@@ -24,6 +26,7 @@ export function PiecePage() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [tagText, setTagText] = useState("");
   const [comparing, setComparing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
@@ -204,6 +207,9 @@ export function PiecePage() {
             >
               Export Markdown
             </Button>
+            <Button aria-pressed={sharing} onClick={() => setSharing((s) => !s)}>
+              Share for feedback
+            </Button>
             <Button
               variant="danger"
               onClick={async () => {
@@ -245,6 +251,10 @@ export function PiecePage() {
         )}
       </div>
 
+      {sharing && !piece.deletedAt && (
+        <SharePanel piece={piece} body={current?.body ?? ""} onClose={() => setSharing(false)} />
+      )}
+
       {comparing ? (
         <RevisionCompare revisions={revisions} />
       ) : (
@@ -262,6 +272,7 @@ export function PiecePage() {
           </div>
         </>
       )}
+      {!piece.deletedAt && <FeedbackSection pieceId={piece.id} revisions={revisions} />}
     </article>
   );
 }
