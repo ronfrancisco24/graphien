@@ -380,3 +380,13 @@ export async function getRevision(id: string): Promise<Revision | null> {
   const rows = await db.select<RevisionRow>(`SELECT * FROM revisions WHERE id = $1`, [id]);
   return rows[0] ? toRevision(rows[0]) : null;
 }
+
+/** The current text of every piece not in the trash (for library-wide analysis). */
+export async function currentBodies(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.select<{ body: string }>(
+    `SELECT r.body FROM pieces p JOIN revisions r ON r.id = p.current_revision_id
+     WHERE p.deleted_at IS NULL`,
+  );
+  return rows.map((r) => r.body);
+}

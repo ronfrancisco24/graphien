@@ -3,6 +3,7 @@ import { PACKS } from "../../content/vocab";
 import { addPack, addWord, deleteWord, listWords, type VocabWord } from "../../data/repos/vocab";
 import type { VocabStatus } from "../../lib/spacedReview";
 import { Button, Field, inputClass } from "../../components/ui";
+import { OverusedWords } from "./OverusedWords";
 
 const STATUS_STYLE: Record<VocabStatus, string> = {
   new: "bg-stone-200 dark:bg-stone-800",
@@ -122,6 +123,8 @@ export function VocabularyPage() {
           )}
         </div>
       </div>
+
+      <OverusedWords />
 
       <div className="mb-3 flex items-center gap-3">
         <h2 className="font-semibold">Word bank</h2>

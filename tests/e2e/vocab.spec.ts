@@ -43,3 +43,12 @@ test("practice a word in a session: highlight, tick, rate, progress", async ({ p
   await expect(page.getByTestId("word-list")).toContainText("practicing");
   await expect(page.getByTestId("word-list")).toContainText("used 1 time");
 });
+
+test("words you lean on across the library", async ({ page }) => {
+  const { writePiece } = await import("./helpers");
+  await page.goto("/#/today");
+  await writePiece(page, "It was very late and very quiet");
+  await writePiece(page, "A very strange morning");
+  await page.getByRole("link", { name: "Vocabulary" }).click();
+  await expect(page.getByTestId("overused-words")).toContainText("very 3× in 2 pieces");
+});
