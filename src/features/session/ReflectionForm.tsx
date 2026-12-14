@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { getWords, type UsageResult, type VocabWord } from "../../data/repos/vocab";
 import { findUsages } from "../../lib/stem";
 import { getLesson } from "../../content/lessons";
+import { useOpenFeedback } from "../feedback/useOpenFeedback";
+import { OpenFeedbackList } from "../feedback/OpenFeedbackList";
+
+export interface SaveExtras {
+  vocab: UsageResult[];
+  addressesFeedbackIds: string[];
+}
 import { getMode } from "../../content/modes";
 import type { Draft, Reflection } from "../../data/types";
 import { countWords } from "../../lib/wordCount";
@@ -15,7 +22,7 @@ export function ReflectionForm({
   onBack,
 }: {
   draft: Draft;
-  onSave: (title: string, reflection: Reflection, vocab: UsageResult[]) => Promise<void>;
+  onSave: (title: string, reflection: Reflection, extras: SaveExtras) => Promise<void>;
   onBack: () => void;
 }) {
   const mode = getMode(draft.setup.modeId);
@@ -29,6 +36,7 @@ export function ReflectionForm({
   const [saving, setSaving] = useState(false);
   const [vocab, setVocab] = useState<{ word: VocabWord; used: boolean }[]>([]);
   const [natural, setNatural] = useState<Record<string, boolean>>({});
+  const feedback = useOpenFeedback(draft.setup.kind === "revise" ? draft.setup.pieceId : undefined);
 
   useEffect(() => {
     const ids = draft.setup.vocabWordIds;
@@ -62,7 +70,7 @@ export function ReflectionForm({
           ...(lesson && appliedStyle !== undefined ? { appliedStyle } : {}),
           hardest: hardest.trim() || undefined,
         },
-        vocabResults,
+        { vocab: vocabResults, addressesFeedbackIds: feedback.selected },
       );
     } finally {
       setSaving(false);
@@ -124,6 +132,16 @@ export function ReflectionForm({
             <span className="text-stone-500">1 = not at all · 5 = completely</span>
           </div>
         </fieldset>
+      )}
+
+      {feedback.items.length > 0 && (
+        <div className="mb-6">
+          <OpenFeedbackList
+            items={feedback.items}
+            selected={feedback.selected}
+            onToggle={feedback.toggle}
+          />
+        </div>
       )}
 
       {lesson && (

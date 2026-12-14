@@ -35,3 +35,43 @@ test("share a piece for feedback, then track a reader's feedback", async ({ page
   await list.getByRole("button", { name: "Reopen" }).click();
   await expect(page.getByRole("heading", { name: /Feedback/ })).toContainText("(1 open)");
 });
+
+test("revising addresses open feedback, in the editor and in a timed session", async ({ page }) => {
+  await page.goto("/#/today");
+  await writePiece(page, "Draft one");
+  await page.getByRole("link", { name: "Library" }).click();
+  await page.getByTestId("piece-list").getByText("Draft one").click();
+  for (const text of ["Cut the opening", "Name the city"]) {
+    await page.getByRole("button", { name: "Add feedback" }).click();
+    await page.getByLabel("From").selectOption("self");
+    await page.getByLabel("What was said").fill(text);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+  }
+
+  // the editor: tick one item and save a revision
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByTestId("open-feedback")).toContainText("Open feedback (2)");
+  await page.getByLabel("Addressed: Cut the opening").check();
+  await page.getByLabel("Writing area").click();
+  await page.keyboard.type(" and more");
+  await page.getByRole("button", { name: "Save revision" }).click();
+  await expect(page.getByTestId("open-feedback")).toContainText("Open feedback (1)");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("feedback-list")).toContainText("addressed in revision 2");
+
+  // a timed Revise session: the item shows while writing, and is ticked in the reflection
+  await page.getByRole("button", { name: "Revise (timed)" }).click();
+  await expect(page.getByTestId("open-feedback")).toContainText("Name the city");
+  await page.getByLabel("Writing area").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" in Lisbon");
+  await page.getByRole("button", { name: "Finish" }).first().click();
+  await page.getByLabel("Addressed: Name the city").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Revision saved" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Library" }).click();
+  await page.getByTestId("piece-list").getByText("Draft one").click();
+  await expect(page.getByRole("heading", { name: /Feedback/ })).toContainText("(0 open)");
+  await expect(page.getByTestId("feedback-list")).toContainText("addressed in revision 3");
+});

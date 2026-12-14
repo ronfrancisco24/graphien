@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Editor, type EditorCommands } from "../../editor/Editor";
 import { StylePanel } from "../style/StylePanel";
 import { useStyleCheck } from "../style/useStyleCheck";
+import { useOpenFeedback } from "../feedback/useOpenFeedback";
+import { OpenFeedbackList } from "../feedback/OpenFeedbackList";
 import { addRevision, getPiece, getRevision } from "../../data/repos/pieces";
 import {
   clearEditDraft,
@@ -139,13 +141,19 @@ function PieceEditor({
     [base, piece.id],
   );
 
+  const feedback = useOpenFeedback(piece.id);
+  const { selected: addressed, reload: reloadFeedback } = feedback;
   const save = useCallback(async (): Promise<boolean> => {
     if (bodyRef.current === base.body) return false;
-    const rev = await addRevision(piece.id, bodyRef.current, { note: note.trim() || undefined });
+    const rev = await addRevision(piece.id, bodyRef.current, {
+      note: note.trim() || undefined,
+      addressesFeedbackIds: addressed,
+    });
     setBase(rev);
     setNote("");
+    reloadFeedback();
     return true;
-  }, [base.body, piece.id, note]);
+  }, [base.body, piece.id, note, addressed, reloadFeedback]);
 
   const close = useCallback(() => navigate(`/library/${piece.id}`), [navigate, piece.id]);
 
@@ -224,16 +232,23 @@ function PieceEditor({
             handleRef={style.editor}
           />
         </div>
-        {style.checked && (
-          <aside className="w-72 shrink-0 overflow-auto border-l border-stone-200 p-4 dark:border-stone-800">
-            <StylePanel
-              report={style.checked.report}
-              text={style.checked.text}
-              stale={style.stale}
-              onJump={style.jump}
-              onRecheck={style.run}
-              onClose={style.close}
+        {(style.checked || feedback.items.length > 0) && (
+          <aside className="w-72 shrink-0 space-y-6 overflow-auto border-l border-stone-200 p-4 dark:border-stone-800">
+            <OpenFeedbackList
+              items={feedback.items}
+              selected={feedback.selected}
+              onToggle={feedback.toggle}
             />
+            {style.checked && (
+              <StylePanel
+                report={style.checked.report}
+                text={style.checked.text}
+                stale={style.stale}
+                onJump={style.jump}
+                onRecheck={style.run}
+                onClose={style.close}
+              />
+            )}
           </aside>
         )}
       </div>
