@@ -4,6 +4,7 @@ import { useShortcutError } from "../desktop/shortcutError";
 import { useMirrorStatus } from "../desktop/markdownMirror";
 import { pickFolder } from "../../platform/files";
 import { Button, inputBase } from "../../components/ui";
+import { Updates } from "./Updates";
 import { useSetting } from "./useSetting";
 
 function ShortcutInput({
@@ -187,6 +188,7 @@ export function DesktopSection() {
       {shortcutError && <p className="text-sm text-red-600">{shortcutError}</p>}
 
       <MarkdownMirror />
+      <Updates />
       <div className="mt-4 text-sm">
         <div className="mb-1 text-stone-600 dark:text-stone-400">
           Data folder (daily backups of the last 7 days are in backups/)

@@ -8,6 +8,7 @@ import { useProgressData } from "../goals/useProgressData";
 import { setShortcutError } from "./shortcutError";
 import { useDailyReminder } from "./useDailyReminder";
 import { useMarkdownMirror } from "./markdownMirror";
+import { useUpdateCheck } from "./useUpdateCheck";
 
 /** Connects the app to the tray, window and shortcuts. Renders nothing; desktop only. */
 export function DesktopBridge() {
@@ -21,6 +22,7 @@ function Bridge() {
   const [sessionShortcut] = useSetting("app.sessionShortcut");
   const progress = useProgressData();
   useDailyReminder();
+  useUpdateCheck();
   const [mirrorFolder] = useSetting("mirror.folder");
   useMarkdownMirror(mirrorFolder);
 

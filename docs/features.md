@@ -219,6 +219,7 @@ Graphien is a native desktop app (see `architecture.md`). Desktop-only behaviors
 - **Daily reminder** [v1]: native notification at a chosen time if you haven't written yet that day, while the app is running or in the tray. The notification plugin can't handle clicks on desktop, so the notification names the show shortcut instead of opening setup when clicked.
 - **Launch at login** [v1], off by default. It starts the app hidden in the tray (`--hidden`).
 - **Data folder** [MVP]: Settings shows where the database lives, with an "Open folder" button and automatic daily backups (last 7 kept).
+- **Updates** [v2]: Settings → Desktop has "Check now" and an opt-in "Check for updates when Graphien starts" (off by default; a found update is announced by notification). Updates come from GitHub Releases, are verified against the public key built into the app, and restart the app after saving open work.
 - **Markdown mirror** [later]: optionally write every piece as a `.md` file into a chosen folder (e.g. for git or another editor). Graphien's database stays the source of truth.
 
 ---

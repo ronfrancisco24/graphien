@@ -56,6 +56,8 @@ export interface Settings {
   /** Offer AI feedback on pieces (sends a piece only when you confirm). */
   "ai.enabled": boolean;
   "ai.model": AiModel;
+  /** Check GitHub Releases for a new version when the app starts. */
+  "updates.autoCheck": boolean;
   /** Markdown mirror folder; empty = off. */
   "mirror.folder": string;
   /** What was last written to the mirror folder, by piece id. */
@@ -89,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   "online.dictionary": false,
   "ai.enabled": false,
   "ai.model": "claude-opus-5-5",
+  "updates.autoCheck": false,
   "mirror.folder": "",
   "mirror.state": {},
   "modes.excluded": [],

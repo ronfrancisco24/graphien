@@ -31,7 +31,7 @@ Provided by Tauri plugins:
 | Launch at login | `tauri-plugin-autostart` | v1 |
 | Single instance (a second launch focuses the existing window) | `tauri-plugin-single-instance` | MVP (done) |
 | Export/backup to a chosen folder | `tauri-plugin-dialog` + `tauri-plugin-fs` | MVP |
-| Auto-update | `tauri-plugin-updater` | later |
+| Auto-update from GitHub Releases, signature-checked, opt-in check at startup (`src/platform/updates.ts`; release steps in [releasing.md](releasing.md)) | `tauri-plugin-updater` + `tauri-plugin-process` | v2 (done) |
 
 ## Folder layout
 
