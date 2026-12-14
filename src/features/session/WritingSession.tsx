@@ -430,6 +430,19 @@ export function WritingSession({
                 </p>
               </>
             )}
+            {setup.imitate && (
+              <>
+                <h2 className="mb-1 font-semibold">Write in this style</h2>
+                <blockquote className="mb-4 border-l-2 border-amber-500 pl-3 font-serif whitespace-pre-wrap text-stone-700 dark:text-stone-300">
+                  {setup.imitate.text}
+                  {setup.imitate.source && (
+                    <footer className="mt-1 font-sans text-xs text-stone-500">
+                      {setup.imitate.source}
+                    </footer>
+                  )}
+                </blockquote>
+              </>
+            )}
             {source && (
               <>
                 <h2 className="mb-1 font-semibold">Rewriting: {source.title}</h2>

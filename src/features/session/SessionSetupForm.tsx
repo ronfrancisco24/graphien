@@ -61,6 +61,9 @@ export function SessionSetupForm({
   const [bank, setBank] = useState<VocabWord[]>([]);
   const [vocabIds, setVocabIds] = useState<string[]>([]);
   const [warmUp, setWarmUp] = useState(false);
+  const [imitating, setImitating] = useState(false);
+  const [passage, setPassage] = useState("");
+  const [passageSource, setPassageSource] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -150,7 +153,8 @@ export function SessionSetupForm({
 
   function start(e: React.FormEvent) {
     e.preventDefault();
-    if (!promptText.trim() || (isRewrite && !sourcePieceId)) return;
+    if (!promptText.trim() || (isRewrite && !sourcePieceId) || (imitating && !passage.trim()))
+      return;
     onStart(
       {
         kind: "new",
@@ -165,6 +169,9 @@ export function SessionSetupForm({
         ...(projectId ? { projectId } : {}),
         ...(lessonId ? { styleLessonId: lessonId } : {}),
         ...(vocabIds.length ? { vocabWordIds: vocabIds } : {}),
+        ...(imitating && passage.trim()
+          ? { imitate: { text: passage.trim(), source: passageSource.trim() } }
+          : {}),
       },
       warmUp && vocabIds.length > 0,
     );
@@ -348,6 +355,40 @@ export function SessionSetupForm({
         </Field>
       )}
 
+      <div className="mb-4">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={imitating}
+            onChange={(e) => setImitating(e.target.checked)}
+          />
+          Read, then write in its style
+        </label>
+        {imitating && (
+          <div className="mt-2 pl-6">
+            <Field label="Passage to imitate" htmlFor="imitate-text">
+              <textarea
+                id="imitate-text"
+                rows={5}
+                className={`${inputClass} font-serif`}
+                placeholder="Paste a paragraph or two by a writer whose style you want to learn."
+                value={passage}
+                onChange={(e) => setPassage(e.target.value)}
+              />
+            </Field>
+            <Field label="From (optional)" htmlFor="imitate-source">
+              <input
+                id="imitate-source"
+                className={inputClass}
+                placeholder="Author, title"
+                value={passageSource}
+                onChange={(e) => setPassageSource(e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+      </div>
+
       <Field label="Style focus (optional)" htmlFor="style-focus">
         <select
           id="style-focus"
@@ -520,7 +561,9 @@ export function SessionSetupForm({
       <Button
         type="submit"
         variant="primary"
-        disabled={!promptText.trim() || (isRewrite && !sourcePieceId)}
+        disabled={
+          !promptText.trim() || (isRewrite && !sourcePieceId) || (imitating && !passage.trim())
+        }
       >
         Start writing
       </Button>

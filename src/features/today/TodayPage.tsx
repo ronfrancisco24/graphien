@@ -16,6 +16,7 @@ import { countWords } from "../../lib/wordCount";
 import { Button } from "../../components/ui";
 import { SessionSetupForm } from "../session/SessionSetupForm";
 import { WarmUp } from "../vocabulary/WarmUp";
+import { ReadFirst } from "../session/ReadFirst";
 import { WritingSession } from "../session/WritingSession";
 import { ReflectionForm } from "../session/ReflectionForm";
 import { useSetting } from "../settings/useSetting";
@@ -33,6 +34,7 @@ type Step =
       lessonId?: string;
     }
   | { kind: "warmup"; setup: SessionSetup }
+  | { kind: "read"; setup: SessionSetup }
   | { kind: "writing"; draft: Draft }
   | { kind: "reflect"; draft: Draft }
   | { kind: "done"; result: FinishResult; words: number; revised: boolean };
@@ -137,8 +139,14 @@ export function TodayPage() {
     setStep({ kind: "writing", draft: d });
   }
 
+  // Before writing: the vocabulary warm-up, then the passage to imitate, if chosen.
   function startOrWarmUp(setup: SessionSetup, warmUp: boolean) {
     if (warmUp && setup.vocabWordIds?.length) setStep({ kind: "warmup", setup });
+    else afterWarmUp(setup);
+  }
+
+  function afterWarmUp(setup: SessionSetup) {
+    if (setup.imitate) setStep({ kind: "read", setup });
     else void start(setup);
   }
 
@@ -237,8 +245,10 @@ export function TodayPage() {
       );
     case "warmup":
       return (
-        <WarmUp wordIds={step.setup.vocabWordIds ?? []} onDone={() => void start(step.setup)} />
+        <WarmUp wordIds={step.setup.vocabWordIds ?? []} onDone={() => afterWarmUp(step.setup)} />
       );
+    case "read":
+      return <ReadFirst passage={step.setup.imitate!} onDone={() => void start(step.setup)} />;
     case "writing":
       return <WritingSession initial={step.draft} onFinish={onFinish} onLeave={onLeave} />;
     case "reflect":

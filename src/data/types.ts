@@ -54,6 +54,8 @@ export interface SessionSetup {
   vocabWordIds?: string[];
   /** Style lesson to focus on (src/content/lessons). */
   styleLessonId?: string;
+  /** Read-then-write: a passage to read first and imitate. */
+  imitate?: { text: string; source: string };
   promptId?: string;
   promptText: string;
   audience: string;
