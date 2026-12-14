@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { desktop } from "../../platform/desktop";
 import { useShortcutError } from "../desktop/shortcutError";
-import { Button, inputClass } from "../../components/ui";
+import { Button, inputBase } from "../../components/ui";
 import { useSetting } from "./useSetting";
 
 function ShortcutInput({
@@ -20,7 +20,7 @@ function ShortcutInput({
       <span className="w-44">{label}</span>
       <input
         id={id}
-        className={`${inputClass} w-48 font-mono`}
+        className={`${inputBase} w-48 font-mono`}
         value={text ?? saved}
         placeholder="none"
         onChange={(e) => setText(e.target.value)}

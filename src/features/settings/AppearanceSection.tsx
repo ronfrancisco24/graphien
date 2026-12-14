@@ -1,5 +1,5 @@
 import type { EditorFont, EditorWidth, Theme } from "../../data/repos/settings";
-import { inputClass } from "../../components/ui";
+import { inputBase } from "../../components/ui";
 import { useSetting } from "./useSetting";
 
 function Select<T extends string>({
@@ -20,7 +20,7 @@ function Select<T extends string>({
       <span className="w-28">{label}</span>
       <select
         id={id}
-        className={`${inputClass} w-40`}
+        className={`${inputBase} w-40`}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
       >

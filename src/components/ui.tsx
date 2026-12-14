@@ -25,8 +25,10 @@ export function Button({
   );
 }
 
-export const inputClass =
-  "w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none dark:border-stone-700 dark:bg-stone-900";
+/** Input styles without a width, for inputs given their own (w-auto, w-20…). */
+export const inputBase =
+  "rounded border border-stone-300 bg-white px-2 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:outline-none dark:border-stone-700 dark:bg-stone-900";
+export const inputClass = `w-full ${inputBase}`;
 
 export function Field({
   label,

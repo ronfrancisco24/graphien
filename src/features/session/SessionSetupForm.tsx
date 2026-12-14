@@ -19,7 +19,7 @@ const MODEL_TEXT_TYPE: Record<string, ReadingType> = {
 import type { Piece } from "../../data/types";
 import { getMode, MODES, pickPrompt, type PracticeMode } from "../../content/modes";
 import type { ConstraintType, SessionSetup } from "../../data/types";
-import { Button, Field, inputClass } from "../../components/ui";
+import { Button, Field, inputBase, inputClass } from "../../components/ui";
 
 const MINUTE_PRESETS = [5, 10, 15, 25, 45, 60];
 const WORD_PRESETS = [150, 300, 500, 750, 1000];
@@ -328,7 +328,7 @@ export function SessionSetupForm({
             {vocabIds.length < MAX_VOCAB && (
               <select
                 aria-label="Add a vocabulary word"
-                className={`${inputClass} w-auto`}
+                className={`${inputBase} w-auto`}
                 value=""
                 onChange={(e) => e.target.value && setVocabIds([...vocabIds, e.target.value])}
               >
@@ -385,7 +385,7 @@ export function SessionSetupForm({
               min={1}
               max={600}
               list="minute-presets"
-              className={`${inputClass} w-24`}
+              className={`${inputBase} w-24`}
               value={minutes}
               onChange={(e) => setMinutes(Math.max(1, Number(e.target.value) || 1))}
             />
@@ -404,7 +404,7 @@ export function SessionSetupForm({
               min={1}
               max={100000}
               list="word-presets"
-              className={`${inputClass} w-28`}
+              className={`${inputBase} w-28`}
               value={words}
               onChange={(e) => setWords(Math.max(1, Number(e.target.value) || 1))}
             />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Revision } from "../../data/types";
 import { diffRevisions } from "../../lib/revisionDiff";
-import { inputClass } from "../../components/ui";
+import { inputBase } from "../../components/ui";
 
 const label = (r: Revision) =>
   `${r.number} · ${new Date(r.createdAt).toLocaleDateString()}${r.note ? ` · ${r.note}` : ""}`;
@@ -19,7 +19,7 @@ export function RevisionCompare({ revisions }: { revisions: Revision[] }) {
       {text}
       <select
         id={id}
-        className={`${inputClass} w-auto`}
+        className={`${inputBase} w-auto`}
         value={value}
         onChange={(e) => set(e.target.value)}
       >

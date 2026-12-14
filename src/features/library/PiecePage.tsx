@@ -10,7 +10,7 @@ import {
 } from "../../data/repos/pieces";
 import type { Piece, Revision } from "../../data/types";
 import { getMode } from "../../content/modes";
-import { Button, inputClass } from "../../components/ui";
+import { Button, inputBase, inputClass } from "../../components/ui";
 import { pieceFileName, pieceToMarkdown } from "../../lib/markdown";
 import { RevisionCompare } from "./RevisionCompare";
 import { FeedbackSection } from "../feedback/FeedbackSection";
@@ -234,7 +234,7 @@ export function PiecePage() {
           <label className="flex items-center gap-2 text-sm">
             Revision
             <select
-              className={`${inputClass} w-auto`}
+              className={`${inputBase} w-auto`}
               value={shown?.id}
               onChange={(e) => setViewing(e.target.value)}
             >

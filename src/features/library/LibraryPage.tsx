@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { listPieces, listTags, purgeTrash, TRASH_DAYS } from "../../data/repos/pieces";
 import type { Piece } from "../../data/types";
 import { getMode, MODES } from "../../content/modes";
-import { inputClass } from "../../components/ui";
+import { inputBase, inputClass } from "../../components/ui";
 
 export function LibraryPage() {
   const [params, setParams] = useSearchParams();
@@ -89,7 +89,7 @@ export function LibraryPage() {
           />
           <select
             aria-label="Mode"
-            className={`${inputClass} w-auto`}
+            className={`${inputBase} w-auto`}
             value={modeId}
             onChange={(e) => set("mode", e.target.value)}
           >
@@ -102,7 +102,7 @@ export function LibraryPage() {
           </select>
           <select
             aria-label="Tag"
-            className={`${inputClass} w-auto`}
+            className={`${inputBase} w-auto`}
             value={tag}
             onChange={(e) => set("tag", e.target.value)}
           >

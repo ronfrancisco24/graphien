@@ -6,7 +6,7 @@ import {
   type ReadingEntry,
   type ReadingStatus,
 } from "../../data/repos/reading";
-import { Button, inputClass } from "../../components/ui";
+import { Button, inputBase, inputClass } from "../../components/ui";
 
 /** One entry: status, notes and takeaways. Changes save as you go. */
 export function ReadingEntryCard({
@@ -42,7 +42,7 @@ export function ReadingEntryCard({
         </button>
         <select
           aria-label={`Status of ${entry.title}`}
-          className={`${inputClass} w-auto`}
+          className={`${inputBase} w-auto`}
           value={entry.status}
           onChange={(e) => void update({ status: e.target.value as ReadingStatus })}
         >

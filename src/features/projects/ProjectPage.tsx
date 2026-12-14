@@ -9,7 +9,7 @@ import {
 } from "../../data/repos/projects";
 import { listPieces } from "../../data/repos/pieces";
 import type { Piece } from "../../data/types";
-import { Button, inputClass } from "../../components/ui";
+import { Button, inputBase } from "../../components/ui";
 import { ProgressBar } from "../../components/ProgressBar";
 
 export function ProjectPage() {
@@ -79,7 +79,7 @@ export function ProjectPage() {
         <label className="ml-auto flex items-center gap-2">
           Status
           <select
-            className={`${inputClass} w-auto`}
+            className={`${inputBase} w-auto`}
             value={project.status}
             onChange={(e) => void update({ status: e.target.value as ProjectStatus })}
           >
