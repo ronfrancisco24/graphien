@@ -40,7 +40,7 @@ npm run tauri dev    # run the desktop app with hot reload
 npm run tauri build  # build installers into src-tauri/target/release/bundle/
 npm run dev          # frontend only in a browser (no Tauri APIs; in-memory SQLite, reset on reload)
 npm run test         # unit tests (Vitest)
-npm run test:e2e     # end-to-end tests (Playwright; starts its own dev server on :1420)
+npm run test:e2e     # end-to-end tests (Playwright; starts its own dev server on :1430, so it can run alongside `tauri dev`)
 npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit
 cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests
